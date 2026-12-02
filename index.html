@@ -1,0 +1,1429 @@
+import os
+
+html_content = r'''<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아주르 프로밀리아 기저 수치 메커니즘 가이드 v2.9 (1~5권 통합)</title>
+<style>
+  :root {
+    --bg: #f8f9fb;
+    --surface: #ffffff;
+    --surface-alt: #f1f4f8;
+    --border: #dfe4ec;
+    --border-strong: #c8d1df;
+    --text: #1c2430;
+    --text-muted: #5b6778;
+    --text-subtle: #7e8b9c;
+    --accent: #2f5d8a;
+    --accent-soft: #eaf1f8;
+    --ok: #266b4c;
+    --ok-bg: #eaf5ef;
+    --warn: #8c5a18;
+    --warn-bg: #fdf5e8;
+    --err: #963232;
+    --err-bg: #fbeded;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    --sidebar-w: 260px;
+    --header-h: 48px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #11151b;
+    --surface: #171c24;
+    --surface-alt: #1e2530;
+    --border: #2a3342;
+    --border-strong: #394558;
+    --text: #e4e9f0;
+    --text-muted: #9aa7b8;
+    --text-subtle: #6e7d91;
+    --accent: #6ea3d8;
+    --accent-soft: #1b2a3c;
+    --ok: #65c294;
+    --ok-bg: #162b22;
+    --warn: #e0aa57;
+    --warn-bg: #2c2416;
+    --err: #e37b7b;
+    --err-bg: #2e1a1a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 14px; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top Header */
+  header.topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--header-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 100;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .brand .ver {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .vol-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .vol-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .vol-btn:hover { background: var(--surface-alt); color: var(--text); }
+  .vol-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-input {
+    width: 210px;
+    height: 30px;
+    padding: 0 28px 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    font-family: var(--sans);
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    border: none;
+    background: none;
+    color: var(--text-subtle);
+    cursor: pointer;
+    font-size: 13px;
+    display: none;
+  }
+  .icon-btn {
+    height: 30px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { background: var(--surface-alt); color: var(--text); }
+  .menu-toggle { display: none; }
+
+  /* Layout */
+  .layout {
+    display: flex;
+    padding-top: var(--header-h);
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  aside.sidebar {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px 10px 32px;
+    z-index: 90;
+  }
+  .nav-group { margin-bottom: 12px; }
+  .nav-vol {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: 4px 8px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-link {
+    display: block;
+    padding: 4px 8px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 4px;
+    margin: 1px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-link:hover { background: var(--surface-alt); color: var(--text); }
+  .nav-link.part-link { font-weight: 600; color: var(--text); margin-top: 4px; }
+  .nav-link.sub-link { padding-left: 16px; font-size: 12px; }
+  .nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  /* Main content */
+  main.content {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    padding: 20px 28px 64px;
+    max-width: calc(var(--sidebar-w) + 1160px);
+  }
+
+  .search-status {
+    display: none;
+    margin-bottom: 14px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12.5px;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Volume & Part Blocks */
+  section.vol-section { margin-bottom: 28px; }
+  .vol-banner {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+  .vol-banner h1 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  .vol-banner .pages { font-family: var(--mono); font-size: 11.5px; color: var(--text-subtle); }
+
+  article.part-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  h2.part-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 64px;
+  }
+  h3.sec-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 18px 0 8px;
+    padding-left: 8px;
+    border-left: 3px solid var(--accent);
+    scroll-margin-top: 64px;
+  }
+  h3.sec-title:first-of-type { margin-top: 8px; }
+  h4.sub-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 12px 0 6px;
+  }
+
+  p { margin-bottom: 8px; font-size: 13.5px; }
+  ul, ol { margin: 4px 0 10px 18px; font-size: 13.3px; }
+  li { margin-bottom: 4px; }
+  li strong { color: var(--text); }
+
+  /* Formulas & Callouts */
+  .formula {
+    font-family: var(--mono);
+    font-size: 12.3px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin: 8px 0 10px;
+    overflow-x: auto;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .callout {
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin: 8px 0 10px;
+    font-size: 12.8px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+  .callout.ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+  .callout.warn { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+  .callout.err { background: var(--err-bg); border-color: color-mix(in srgb, var(--err) 30%, transparent); }
+  .callout-title { font-weight: 700; margin-right: 6px; }
+  .callout.ok .callout-title { color: var(--ok); }
+  .callout.warn .callout-title { color: var(--warn); }
+  .callout.err .callout-title { color: var(--err); }
+
+  /* Compact Grid */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 10px; }
+  .mini-box {
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 12px;
+    background: var(--bg);
+  }
+  .mini-box .mb-head {
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--accent);
+    margin-bottom: 5px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mini-box ul { margin: 4px 0 0 15px; font-size: 12.4px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 8px 0 12px; border: 1px solid var(--border); border-radius: 4px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.4px;
+    background: var(--surface);
+  }
+  th, td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  th:last-child, td:last-child { border-right: none; }
+  tr:last-child td { border-bottom: none; }
+  thead th {
+    background: var(--surface-alt);
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: var(--surface-alt); }
+  td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+  td.ctr, th.ctr { text-align: center; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: var(--mono);
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-err { background: var(--err-bg); color: var(--err); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-acc { background: var(--accent-soft); color: var(--accent); }
+
+  /* Details / Examples */
+  details.example {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin: 6px 0 10px;
+    background: var(--bg);
+  }
+  details.example summary {
+    padding: 7px 12px;
+    font-size: 12.8px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    color: var(--text);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  details.example summary::before {
+    content: "▸";
+    color: var(--accent);
+    font-size: 12px;
+    transition: transform .15s;
+  }
+  details.example[open] summary::before { transform: rotate(90deg); }
+  details.example .ex-body {
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12.7px;
+  }
+
+  /* Filter bar inside 9.8 */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+    align-items: center;
+  }
+  .filter-chip {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filter-input {
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    min-width: 170px;
+  }
+
+  /* Element Matrix coloring */
+  .el-win { background: var(--ok-bg); color: var(--ok); font-weight: 700; text-align: center; }
+  .el-lose { background: var(--err-bg); color: var(--err); font-weight: 700; text-align: center; }
+  .el-neu { color: var(--text-subtle); text-align: center; }
+
+  .hidden { display: none !important; }
+  mark.hl { background: #ffe58f; color: #1c2430; padding: 0 1px; border-radius: 2px; }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .menu-toggle { display: inline-flex; align-items: center; }
+    aside.sidebar {
+      transform: translateX(-100%);
+      transition: transform .2s ease;
+      box-shadow: 4px 0 16px rgba(0,0,0,.15);
+    }
+    aside.sidebar.open { transform: translateX(0); }
+    main.content { margin-left: 0; padding: 14px 14px 56px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .search-input { width: 140px; }
+    .vol-tabs { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <button class="icon-btn menu-toggle" id="menuBtn" title="목차 열기">☰</button>
+    <span>아주르 프로밀리아 수치 메커니즘 가이드</span>
+    <span class="ver">v2.9 · 1~5권 통합</span>
+  </div>
+  <nav class="vol-tabs" aria-label="권별 필터">
+    <button class="vol-btn active" data-vol="all">전체</button>
+    <button class="vol-btn" data-vol="vol0">총칙</button>
+    <button class="vol-btn" data-vol="vol1">1권 (P1~2)</button>
+    <button class="vol-btn" data-vol="vol2">2권 (P3~4)</button>
+    <button class="vol-btn" data-vol="vol3">3권 (P5)</button>
+    <button class="vol-btn" data-vol="vol4">4권 (P6)</button>
+    <button class="vol-btn" data-vol="vol5">5권 (P7~9)</button>
+  </nav>
+  <div class="top-actions">
+    <div class="search-wrap">
+      <input type="text" id="globalSearch" class="search-input" placeholder="키워드 검색 (예: 은행원, 패링, 88)...">
+      <button class="search-clear" id="searchClear" title="초기화">×</button>
+    </div>
+    <button class="icon-btn" id="expandAllBtn" title="모든 산례 펼치기/접기">산례 펼침</button>
+    <button class="icon-btn" id="themeBtn" title="테마 전환">다크</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group">
+      <div class="nav-vol">서문 · 정밀도 총칙</div>
+      <a class="nav-link part-link" href="#sec-intro">문서 개요 및 반올림·정밀도 선언</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-vol">1권 · 전투 피해 &amp; 조율 초월</div>
+      <a class="nav-link part-link" href="#part1">PART 01 일반 피해 &amp; 기저 곱연산</a>
+      <a class="nav-link sub-link" href="#p1-0">1.0 3궤도 총식 &amp; 멀티 스케일링</a>
+      <a class="nav-link sub-link" href="#p1-1">1.1 3단계 스탯 &amp; 88종 속성 전환</a>
+      <a class="nav-link sub-link" href="#p1-2">1.2~1.9 방어·증감·상성·치명·압제</a>
+      <a class="nav-link sub-link" href="#p1-10">1.10~1.11 특수 피해 &amp; 산례 1~5</a>
+      <a class="nav-link part-link" href="#part2">PART 02 조율 · 초월 · 초월 치명타</a>
+      <a class="nav-link sub-link" href="#p2-1">2.1 9대 원소 조율 각인</a>
+      <a class="nav-link sub-link" href="#p2-2">2.2 9대 원소 초월 반응</a>
+      <a class="nav-link sub-link" href="#p2-3">2.3~2.5 초월 강도·회심 &amp; 산례</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-vol">2권 · 자세 파괴 &amp; 액션 제어</div>
+      <a class="nav-link part-link" href="#part3">PART 03 자세 · 브레이크 · 패링</a>
+      <a class="nav-link sub-link" href="#p3-1">3.1 자세 게이지 &amp; 동적 강인도</a>
+      <a class="nav-link sub-link" href="#p3-2">3.2~3.3 일반 삭감 &amp; 4중 레벨 압제</a>
+      <a class="nav-link sub-link" href="#p3-4">3.4 반격기(패링) 7%/10%</a>
+      <a class="nav-link sub-link" href="#p3-5">3.5~3.6 합동 처형 · CC점감 · 성결 연격</a>
+      <a class="nav-link part-link" href="#part4">PART 04 타겟팅 &amp; 경직 저항</a>
+      <a class="nav-link sub-link" href="#p4-1">4.1 자동 타겟팅 3모드 &amp; 4단계 퍼널</a>
+      <a class="nav-link sub-link" href="#p4-2">4.2~4.4 경직 저항(갑궤) vs 자세(을궤)</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-vol">3권 · 키보 성결 확률학</div>
+      <a class="nav-link part-link" href="#part5">PART 05 키보 성결 &amp; 천장 모델</a>
+      <a class="nav-link sub-link" href="#p5-1">5.1 6+1 관문 &amp; 3단 단락 구조</a>
+      <a class="nav-link sub-link" href="#p5-2">5.2 7단계 성공률 공식 &amp; W1~W7</a>
+      <a class="nav-link sub-link" href="#p5-3">5.3 연결력 성장(최대 121) &amp; 혼란</a>
+      <a class="nav-link sub-link" href="#p5-4">5.4~5.6 소프트 천장 · UI 분해 · 산례</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-vol">4권 · 하우징 · 포만감 · 탈것</div>
+      <a class="nav-link part-link" href="#part6">PART 06 하우징 · 직종 · 탈것</a>
+      <a class="nav-link sub-link" href="#p6-1">6.1~6.2 제작 공시 &amp; 농사 사이클</a>
+      <a class="nav-link sub-link" href="#p6-3">6.3~6.4 8대 채집·방목 &amp; 6대 효율곡선</a>
+      <a class="nav-link sub-link" href="#p6-5">6.5 포만감 전 구간 &amp; 특성 한계수익</a>
+      <a class="nav-link sub-link" href="#p6-6">6.6~6.7 탈것 51종·질주 &amp; 산례</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-vol">5권 · 육성 · 키보 대결 · 부록</div>
+      <a class="nav-link part-link" href="#part7">PART 07 핵심 육성 &amp; 성장 모델</a>
+      <a class="nav-link sub-link" href="#p7-1">7.1 성결 축능 &amp; 키보 이중 에너지</a>
+      <a class="nav-link sub-link" href="#p7-2">7.2 캐릭터 Lv100·임계·성사·정현</a>
+      <a class="nav-link sub-link" href="#p7-3">7.3~7.4 키보 인자·원맥·유대·잠재</a>
+      <a class="nav-link sub-link" href="#p7-5">7.5~7.7 장비 품급·영자·적 스케일링</a>
+      <a class="nav-link part-link" href="#part8">PART 08 키보 대결 (링 모드)</a>
+      <a class="nav-link sub-link" href="#p8-1">8.1~8.2 룰·광열 &amp; 고팽창 템플릿</a>
+      <a class="nav-link sub-link" href="#p8-3">8.3~8.5 쌍궤도 비교·피격회복·산례</a>
+      <a class="nav-link part-link" href="#part9">PART 09 부록 핵심 속람표</a>
+      <a class="nav-link sub-link" href="#p9-1">9.1~9.2 스탯 귀속 &amp; 9원소 상성표</a>
+      <a class="nav-link sub-link" href="#p9-3">9.3 장비 품급·23옵션·10세트</a>
+      <a class="nav-link sub-link" href="#p9-4">9.4~9.7 인자·하우징·탈것·대결 요약</a>
+      <a class="nav-link sub-link" href="#p9-8">9.8 전 게임 88종 속성 전환 속람표</a>
+    </div>
+  </aside>
+
+  <main class="content" id="mainContent">
+    <div class="search-status" id="searchStatus">
+      <span id="searchCount"></span>
+      <button class="icon-btn" id="resetSearchBtn">검색 해제</button>
+    </div>
+
+    <!-- ==================== 서문 / 총칙 ==================== -->
+    <section class="vol-section" data-vol="vol0" id="sec-intro">
+      <div class="vol-banner">
+        <h1>총칙 · 문서 버전 및 정밀도·반올림 규칙</h1>
+        <span class="pages">원문 p.1~6</span>
+      </div>
+      <article class="part-card">
+        <p><strong>문서 기반:</strong> 《아주르 프로밀리아(蓝色星原:旅谣)》 기저 수치 메커니즘 및 이론 가이드 <strong>v2.9</strong> (원저자: 666bj, Gemini). 전권(1~5권, 원문 99쪽)의 전투·조율·브레이크·타겟팅·포획·하우징·육성·키보 대결·부록 데이터를 핵심 누락 없이 통합 정리한 기술 레퍼런스입니다.</p>
+        <div class="grid-3">
+          <div class="mini-box">
+            <div class="mb-head">전투 연산 &amp; 은행원 반올림</div>
+            <ul>
+              <li>전 구간 <strong>32비트 단정밀도(float32)</strong> 직산.</li>
+              <li>모든 일반 피해·조율 초월·고정 피해·치료·강인도 삭감 최종 정수화는 <strong>은행원 반올림(사사육입오성쌍)</strong> 적용 (예: <code>2.5→2</code>, <code>3.5→4</code>).</li>
+              <li>순수 보호막 삭감·흡혈·반사 피해 등 일부 국소 변환은 <strong>0 방향 절삭(trunc)</strong>.</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <div class="mb-head">패널 UI vs 전투 진입 정밀도</div>
+            <ul>
+              <li>국외 패널 UI: <strong>최대 HP만 내림(floor)</strong>, 공·방·치명·초월강도 등은 은행원 반올림 표시.</li>
+              <li>전투 진입 시: <strong>최대 HP만</strong> 초기화 및 실시간 조회 시 0 방향 절삭(단, 2단계 패널 전환 및 스냅샷 조회는 절삭 면제).</li>
+              <li>공·방·초월·치명 등은 소수점 꼬리 그대로 전투 투입.</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <div class="mb-head">특수 체계 반올림 예외</div>
+            <ul>
+              <li><strong>PART 05 키보 성결 확률:</strong> 은행원 반올림 미사용. 기저 <strong>0.01% 단위 반올림(round half up)</strong>, 하한 0.01% / 상한 100%.</li>
+              <li>성결 UI 메인(≥1%)은 소수 1자리, 7개 상세 항목은 내림 후 잔차 전액 <strong>「성결 카드 보너스」</strong>로 보정.</li>
+              <li><strong>탈것 이동속도 UI:</strong> 내림 정수(100pt = 1.00 m/s).</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== 1권: PART 01 ~ 02 ==================== -->
+    <section class="vol-section" data-vol="vol1">
+      <div class="vol-banner">
+        <h1>제1권 · 전투 피해 곱연산 체계 &amp; 조율·초월 반응</h1>
+        <span class="pages">원문 p.7~24 (PART 01~02)</span>
+      </div>
+
+      <!-- PART 01 -->
+      <article class="part-card" id="part1">
+        <h2 class="part-title">PART 01 일반 피해 및 기저 곱연산 구간 시스템</h2>
+
+        <h3 class="sec-title" id="p1-0">1.0 3궤도 피해 분기 총식 · 치료량 · 멀티 스케일링</h3>
+        <div class="grid-3">
+          <div class="mini-box">
+            <div class="mb-head">궤도 1: 일반 직타 / 일반 DoT</div>
+            <div class="formula">max(1.0, 기초피해) × 월드충돌수정
+× 방어구간 × 속성증감 × 통용증감
+× 일반숙련(1 + 초월강도/4000)
+× 부위배율 × 치명타 × 레벨압제 × 속성상성
+→ max(1.0, 누적피해) 하한 보정
+× 특수독립 × 기초브레이크 × 비초월브레이크
+→ 은행원 반올림 → 보호막 선차감 → HP</div>
+          </div>
+          <div class="mini-box">
+            <div class="mb-head">궤도 2: 조율 초월 / 빛 주기피해</div>
+            <div class="formula">max(1.0, 기초당량) × 월드충돌수정
+× 방어구간 × 초월치명(2.0 / 1.0)
+× 속성증감 × 통용증감
+× 초월강도(max(1, 1 + 초월강도/100))
+× 레벨압제 × 속성상성
+→ max(1.0, 누적피해) 하한 보정
+× 특수독립 × 기초브레이크
+→ 은행원 반올림 → 보호막 선차감 → HP</div>
+            <p style="font-size:11.8px;color:var(--text-muted);margin:0;">명시적 스킵: 부위배율, 일반치명, 비초월 브레이크</p>
+          </div>
+          <div class="mini-box">
+            <div class="mb-head">궤도 3: 순수 고정 피해 (빛 추격 포함)</div>
+            <div class="formula">max(1.0, 기초고정피해) × 월드충돌수정
+× 부위배율 × 일반숙련(1 + 초월강도/4000)
+× 특수독립 × 기초브레이크 × 비초월브레이크
+→ 은행원 반올림 → 보호막 선차감 → HP</div>
+            <p style="font-size:11.8px;color:var(--text-muted);margin:0;">우회: 방어, 속성/통용증감, 치명, 압제, 상성. 현 버전 인자 오류로 일반 강인도 삭감 미발동.</p>
+          </div>
+        </div>
+        <ul>
+          <li><strong>치료량 총식:</strong> <code>은행원반올림(max(1.0, 기초치료) × (1 + 치료보너스 + 받는치료보너스) × 특수독립)</code>. 월드 이벤트 충돌 수정(평상시 1.0, 특정 충돌 시 0.20) 미적용. 최대 HP 잠금(%) 시 올림으로 유효 상한 산출.</li>
+          <li><strong>비대칭 진영 규칙:</strong> 레벨 압제(<code>0.96^ΔLv</code>)는 <strong>플레이어/아군 키보 → 몬스터</strong>일 때만 발동. <strong>몬스터 → 플레이어</strong> 공격 시에는 속성 상성 계수가 강제 0(1.00×)으로 초기화되어 역상성 추가 피해를 받지 않음.</li>
+          <li><strong>고정 피해 보호막·비치사 경계:</strong> 현 버전 고정 피해도 <strong>보호막을 우선 전액 차감</strong>한 뒤 초과분만 HP를 깎음. "최소 1 HP 잔류"는 스킬에 비치사 태그가 명시된 경우에만 발동.</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>멀티 인원</th><th>공격력 스케일링 (주력 / 차상위)</th><th>최대 HP 스케일링 (주력 / 차상위)</th><th>자세 상한 스케일링 (주력 / 차상위)</th><th>방어력</th></tr></thead>
+            <tbody>
+              <tr><td>1인 (솔로)</td><td>1.00×</td><td>1.00×</td><td>1.00×</td><td rowspan="3">인원수 무관 (1.00×)</td></tr>
+              <tr><td>2인 멀티</td><td><strong>1.20×</strong> (1.10× / 1.00×)</td><td><strong>2.56×</strong> (2.40× / 2.24×)</td><td><strong>1.20×</strong> (1.10× / 1.00×)</td></tr>
+              <tr><td>3인 멀티</td><td><strong>1.30×</strong> (1.15× / 1.00×)</td><td><strong>3.96×</strong> (3.60× / 3.24×)</td><td><strong>1.40×</strong> (1.30× / 1.20×)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sec-title" id="p1-1">1.1 기초 피해 구간 · 3단계 스탯 파이프라인 · 88종 속성 전환 철칙</h3>
+        <div class="formula">1단계(국외 기초 백자):
+  캐릭터 = 레벨성장기초 + 임계(12단) + 성사(60슬롯) + 영자 기초값 + 정현 3/5단계 기초값(UI는 녹자 표기)
+  키보   = (종족·레벨기초 × 성격습성 × 6차원 잠재배율) + 원맥 6단계 고정증가분
+2단계(국외 초기 패널):
+  초기패널 = 1단계 × (1 + Σ국외%) + Σ국외고정  (장비고정 + 호감도 Lv10[+18공/+110HP] + 키보유대 반보/계승)
+3단계(전투 실시간 최종값):
+  실전최종 = clamp([(2단계패널 + 전투기초변동*) × (1 + Σ전투%) + Σ전투고정] / 비율계수, 하한, 상한)
+  ※ 전투기초변동은 서버 동기화 전용. 전투% 버프(불각인 등)는 고정 녹자가 포함된 2단계 패널 전체를 2차 증폭!</div>
+        <ul>
+          <li><strong>초월 강도 3단계 편입:</strong> 공격·방어·HP와 완전히 동일하게 기초 / % / 추가고정 3단계로 분리. 장비·영자의 고정 초월강도는 2단계 고정 녹자(국외% 미적용, 전투% 적용).</li>
+          <li><strong>키보 유대 양방향 격리:</strong> 캐릭터 측 유대 반보(Lv1~10: 급당 +10공/+2방/+40HP/+5초월 → 만렙 +100/+20/+400/+50)는 캐릭터 2단계 녹자. 키보 측 유대 계승(9%~18% 내림)은 <strong>반보 모듈을 제외한</strong> 캐릭터 자체 2단계 패널만 채집해 키보 2단계 녹자에 기록 → 상호 순환 증폭 원천 차단.</li>
+          <li><strong>88종 속성 전환 버프 통일 철칙(v2.9 핵심):</strong> 전 게임 활성 88종(캐릭터 5명 14항목 + 키보 74항목, 상세 <a href="#p9-8">§9.8</a>)은 <strong>100% 제2단계 국외 완전 초기 패널</strong>만 단정밀도 연속 선형(<code>기초 + 기울기 × 2단계패널</code>)으로 부여 순간 1회 계산·캐싱해 목표 제3단계에 단방향 주입. <strong>공식 문구의 「기초 XX」와 「XX」는 동실이명(모두 2단계 패널)</strong>.</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>속성 출처</th><th>기저 위계</th><th class="ctr">속성 전환 적용</th><th>메커니즘 귀속</th></tr></thead>
+            <tbody>
+              <tr><td>1단계 백자 (레벨/임계/성사/영자 기초)</td><td>1단계 기초</td><td class="ctr"><span class="badge b-ok">적용 ○</span></td><td>국외% 증폭 후 2단계 패널에 합류</td></tr>
+              <tr><td>캐릭터 3·5단계 정현 고정값 (UI 녹자)</td><td>1단계 기초</td><td class="ctr"><span class="badge b-ok">적용 ○</span></td><td>기저 1단계 편입, 국외%까지 전액 증폭</td></tr>
+              <tr><td>장비 %·고정 녹자 / 영자 부옵 / 호감도(+18공/+110HP)</td><td>2단계 초기 패널</td><td class="ctr"><span class="badge b-ok">적용 ○</span></td><td>2단계 본체 구성 (고정 옵션은 국외% 미적용)</td></tr>
+              <tr><td>키보 유대 반보(캐릭측) / 유대 계승(키보측, 대결 제외)</td><td>2단계 고정 녹자</td><td class="ctr"><span class="badge b-ok">적용 ○</span></td><td>전환 기수에 전액 합산 (상호 순환 방지)</td></tr>
+              <tr><td>키보 성격·잠재·6단 원맥·순수 패널 인자</td><td>1→2단계</td><td class="ctr"><span class="badge b-ok">적용 ○</span></td><td>키보 2단계 패널로 전액 합산 (연결혼란 시 감쇠)</td></tr>
+              <tr><td>전투 내 %/고정 버프 (조율·세트·파티원·타 전환 버프)</td><td>3단계 동적 풀</td><td class="ctr"><span class="badge b-err">미적용 ×</span></td><td>3단계에만 기록, 2단계 미반영 (2차 중첩·재계산 없음)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout warn">
+          <span class="callout-title">v2.9 6대 실장 이상 경계:</span>
+          ① <strong>옥린현룡 [극한왕위]</strong>: 클램프 방향 역전으로 초월강도 0에서도 즉시 풀스택(-2.7%/중첩) 고정.
+          ② <strong>꽃계열 6종</strong>(풍령포/풍령타/남음화/뇌령포/뇌령타/전음화): 상한 미연결로 실측 무제한.
+          ③ <strong>프론/반갑수 [반암호갑]</strong>: 키보 방어가 아니라 버프 받는 땅속성 아군 자신의 2단계 방어력 30%를 전환.
+          ④ <strong>소흑소백/흑백무안</strong>: 치피 버프가 일반 고정 가산이 아닌 3단계 % 곱연산(150% 기수 증폭).
+          ⑤ <strong>코리시아 [풍수영역]</strong>: 공/방 설명·아이콘 상호 뒤바뀜.
+          ⑥ <strong>루루카 6정현</strong>: [샤먼의 기원] 기초(15%→45%)와 상한(30%→60%) 동시 +30% 상승.
+        </div>
+
+        <h3 class="sec-title" id="p1-2">1.2~1.9 핵심 곱연산 구간 요약</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>구간</th><th>핵심 공식</th><th>실전 경계 &amp; 주요 수치</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1.2 방어 &amp; 관통</strong></td><td><code>기수 / (기수 + 유효방어)</code><br><code>기수 = 500 + 5×공격자Lv</code><br><code>유효방어 = max(0, (방어 - 고정관통)×(1 - %관통))</code></td><td><strong>선 고정관통, 후 %관통</strong>. 적 총방어 = <code>(500+5×적Lv)×방어계수</code> (보스 최빈 1.15×, 정예 1.00×, 잡몹 0.60~1.10×). Lv100 동급 정예(1000방) 50.0%, 보스(1150방) 46.5%.</td></tr>
+              <tr><td><strong>1.3 속성 증감</strong></td><td><code>max(0, 1 + 가중×속성피증 - 가중×속성저항)</code></td><td>9원소+무속성+전속성(11채널). 피증 하한 -100%, 저항 [-100%, +95%]. 음수 저항(취약/내성감소)은 <code>-(-x)=+x</code>로 증폭. <strong>5성 무기·악세 원소 마크는 속성피증 주옵(최대 +36%)일 뿐 동원소 숨은 공명 없음.</strong></td></tr>
+              <tr><td><strong>1.4 통용 증감</strong></td><td><code>max(0, 1 + 통용피증 - 통용피감)</code></td><td>평타·강공·성명·성결 피증 옵션은 스킬 태그 필터로 <strong>통용 피증에 합연산</strong>(전피증과 가산 희석). 피감 상한 +95%, 받는피해증가는 음수 피감.</td></tr>
+              <tr><td><strong>1.5 속성 상성</strong></td><td>정역상성(계수&gt;0): <code>1 + 상성 + 공격배율 + 피격배율</code><br>역상성(&lt;0): <code>1 + 상성</code></td><td>단일 ±25%(대결 ±33%), 이중속성 적 순차 합산 최대 ±50%(대결 ±66%). 정역상성 시 배율은 <strong>순합산</strong>(음수 허용). 몬스터→플레이어 시 0 강제.</td></tr>
+              <tr><td><strong>1.6 치명타</strong></td><td><code>순치확(만분율) &gt; rand[0,10000)</code><br><code>유효치피 = max(1.0, 치피 - 치피감소)</code></td><td>패널 치피 150% = 1.50× 배율(추가 가산 아님). 기대값 <code>1 + 유효치확×(유효치피-1)</code>. 캐릭터 기본 5%/150%. 항폭·치피감 상한 95%.</td></tr>
+              <tr><td><strong>1.7 레벨 압제</strong></td><td><code>0.96^ΔLv</code> (단정밀도 1~110 테이블)</td><td>ΔLv 5=0.8154(-18.5%), 10=0.6648(-33.5%), 20=0.4420(-55.8%). 의뢰·심연·멀티 등 '압제 해제' 스테이지는 일반피해·일반삭감 동시 면제(1.0×). <strong>패링은 전 구간 무조건 면제.</strong></td></tr>
+              <tr><td><strong>1.8 브레이크 취약</strong></td><td>일반/고정: <code>(1+기초)×(1+비초월)</code><br>초월: <code>1 + 기초</code></td><td>전 적 브레이크 시 기본 기초 취약 <strong>+50%(1.50×)</strong>. 초월 폭발·불화상·빛주기피해도 기초 1.50× 적용, 비초월 취약만 스킵.</td></tr>
+              <tr><td><strong>1.9 숙련·부위·독립</strong></td><td>일반숙련: <code>1 + 초월강도/4000</code> (하한 없음)</td><td>초월강도 40당 일반·고정피해 +1.0% 독립 곱연산. 부위 9종(암염수·거자흉조 머리 1.10 / 꼬리 0.90; 초월 스킵). 특수독립 구간은 HP비율 삭감 8종 블랙리스트 스킵.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sec-title" id="p1-10">1.10~1.11 특수 피해 흐름 &amp; 실전 산례 1~5 검증</h3>
+        <ul>
+          <li><strong>지속 피해(DoT):</strong> 일반 DoT(출혈·중독 등)는 일반 피해 전체 파이프라인 적용(기본 치명타 잠금, 특수 특성 시 허용). 불 초월 화상은 초월 궤도 소속.</li>
+          <li><strong>보호막 &amp; 순수 삭감:</strong> 생성 <code>기준스탯 × 보호막배율 × (1+보호막강효)</code>. 일반·고정피해 모두 최종 정수값으로 보호막 선차감. 순수 보호막 삭감 채널은 0 방향 절삭 후 HP피해 0 반환.</li>
+          <li><strong>흡혈 &amp; 반사:</strong> 보호막 차감·하한 보정 후, 비치사 절삭 전 출력 피해를 기수로 사용. 흡혈 = <code>trunc(max(1, 흡혈율 × 출력피해))</code>, 반사 = <code>trunc(max(1, (1-공격자통용피감) × 0.002 × 반사율 × 출력피해))</code>.</li>
+        </ul>
+        <details class="example">
+          <summary>§1.11 산례 1~5 핵심 검증 결과 보기</summary>
+          <div class="ex-body">
+            <ul>
+              <li><strong>산례 1 (일반 직타 + 태그 합연산 + 일반 숙련):</strong> Lv80 불(공 1850, 초월 200→1.05×, 평타 240%, 평타피증 15%+전피증 10%→합산 1.25×, 불피증 20%, 치피 270%, 고관 50, %관 10%) vs Lv85 나무(900방, 불저항 5%, ΔLv=5→0.8153727, 상성 1.25×) ⇒ 유효방어 765, 방어구간 900/1665, float32 <code>9968.6953</code> → <strong>9,969</strong> (평타·전피증을 독립 곱연산 오산 시 +119 오차).</li>
+              <li><strong>산례 2 (고정 피해 보호막 선차감 + 브레이크 1.50×):</strong> 기초 고정피해 3000, 초월 200(1.05×), 약점 1.10×, 브레이크 1.50× ⇒ float32 <code>5197.4995</code> → <strong>5,197</strong>. 보호막 3000 선차감 후 초과 2,197만 HP 차감.</li>
+              <li><strong>산례 3 (관통 순서 오류 검증):</strong> Lv90(기수 950) vs Lv100(1150방), 고관 150, %관 20% ⇒ 정식 <code>(1150-150)×0.8 = 800방</code> → <strong>3,547</strong> (% 선적용 오산 770방 → 3,609, 62pt 오차).</li>
+              <li><strong>산례 4 (3단계 스탯 Lv100 한유유):</strong> 1단계 백자 1,583 → 국외% +52.8% + 호감도 +18 = 2단계 <code>2436.824</code>(UI 2437) → 전투 불각인 5중첩(+2.5%) 시 <code>2436.824×1.025 = 2497.7446</code> (호감도 18까지 함께 증폭).</li>
+              <li><strong>산례 5 (속성 전환 2단계 패널 직독 &amp; 전투 격리):</strong> 루루카 2단계 HP <code>15966.0947</code>(UI 15966) → 연속 기울기 <code>0.00625%/HP</code> 적용 +19.978809% 치확 고정(전투 중 HP+20% 버프가 걸려도 재계산 안 됨). 부접 2단계 초월 <code>1272.4330</code> → 정밀 기울기 <code>1.26%/100</code>(문구 1.3%는 반올림) → +18.1327%로 시프리아 2단계 초월(유대 반보 +50 포함 1189)을 증폭 → 실측 <strong>6,289</strong> 일치.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- PART 02 -->
+      <article class="part-card" id="part2">
+        <h2 class="part-title">PART 02 조율 시스템, 초월 반응 및 초월 치명타</h2>
+
+        <h3 class="sec-title" id="p2-1">2.1 9대 원소 조율 각인 (파티 공유 · 최대 5중첩)</h3>
+        <p>조율 각인은 파티 전체(3캐릭+출전 키보) 공유 풀에 속성당 최대 5개 누적(재획득 시 지속시간 갱신, 장시간 미갱신 시 순차 감쇠). 앞 8속성은 상시 파티 오라만 제공하며, <strong>빛 각인만 유일하게 5초 주기 피해(오라 없음)</strong>를 발동합니다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>속성</th><th>각인 명칭</th><th>1중첩 / 풀 5중첩 수치</th><th>대상</th><th>전투 위계 / 비고</th></tr></thead>
+            <tbody>
+              <tr><td>불</td><td>불 각인·광열</td><td>공격력 +0.5% / <strong>+2.5%</strong></td><td>파티</td><td>3단계 전투 % 변동 (2단계 전체 증폭)</td></tr>
+              <tr><td>물</td><td>물 각인·천용</td><td>통용 피해 증폭 +0.4% / <strong>+2.0%</strong></td><td>파티</td><td>3단계 고정 가산 (주기 방감 없음)</td></tr>
+              <tr><td>얼음</td><td>얼음 각인·빙철</td><td>방어 % 관통 +0.3% / <strong>+1.5%</strong></td><td>파티</td><td>3단계 고정 가산</td></tr>
+              <tr><td>바람</td><td>바람 각인·질풍</td><td>성결 축능 회복효율 +0.4% / <strong>+2.0%</strong></td><td>파티</td><td>3단계 고정 가산</td></tr>
+              <tr><td>나무</td><td>나무 각인·맹아</td><td>초월 치명타 확률 +0.2% / <strong>+1.0%</strong></td><td>파티</td><td>3단계 고정 가산 (주기 회복 없음)</td></tr>
+              <tr><td>땅</td><td>땅 각인·고수</td><td>자세 파괴 효율 +0.6% / <strong>+3.0%</strong></td><td>파티</td><td>3단계 고정 가산</td></tr>
+              <tr><td>번개</td><td>번개 각인·충영</td><td>치확 +0.2%·치피 +0.4% / <strong>+1.0%·+2.0%</strong></td><td>파티</td><td>3단계 고정 가산</td></tr>
+              <tr><td>빛</td><td>빛 각인·평화</td><td>5초마다 다음 적중 시 1.0% / <strong>5.0% 공 광초월 피해</strong></td><td>파티 트리거</td><td>오라 없음 · 초월 궤도 소속</td></tr>
+              <tr><td>어둠</td><td>어둠 각인·신비</td><td>전속성 피해 증폭 +0.4% / <strong>+2.0%</strong></td><td>파티</td><td>무속성+9원소 10채널</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sec-title" id="p2-2">2.2 9대 원소 조율 초월 반응 (기초 폭발 = 소모 각인 수 × 40% 공격력)</h3>
+        <p>초월 소모 태그 스킬로 각인을 소모하면 시전자 실시간 공격력·초월강도 기준으로 <strong>각인당 40%(5각인 200%)</strong> 주 폭발을 가하고 속성별 2차 효과를 발동합니다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>속성</th><th>초월 명칭</th><th>5각인 주폭발</th><th>2차 메커니즘 (1중첩 / 5중첩)</th><th>대상 및 계산 경계</th></tr></thead>
+            <tbody>
+              <tr><td>불</td><td>불 초월·열염 (BLAST)</td><td>200%</td><td>6.1초 화상(6틱, 1초당 10% / <strong>50%×6=300%</strong>, 합 500%)</td><td>적 · 화상 DoT도 <strong>초월 궤도</strong> 소속</td></tr>
+              <tr><td>물</td><td>물 초월·엄몰 (DROWN)</td><td>200%</td><td>방어력 감소 -0.5% / <strong>-2.5%</strong> (15초)</td><td>적 · 3단계 % 변동</td></tr>
+              <tr><td>얼음</td><td>얼음 초월·이쇄 (FREEZE)</td><td>200%</td><td>빙결 0.5초 / <strong>2.5초</strong> (내부쿨 없음)</td><td>적 · 보스 CC 점감(§3.5.4) 적용</td></tr>
+              <tr><td>바람</td><td>바람 초월·풍와 (CYCLONE)</td><td>200%</td><td>성결 축능 회복 0.3pt / <strong>1.5pt</strong></td><td>메인 캐릭터 단독 (오프필드 미분배)</td></tr>
+              <tr><td>나무</td><td>나무 초월·성방 (BLOOM)</td><td>200%</td><td>초월 강도 +0.6% / <strong>+3.0%</strong> (15초)</td><td>파티 · 3단계 % 변동</td></tr>
+              <tr><td>땅</td><td>땅 초월·초중 (EXCESS)</td><td>200%</td><td>적 통용 자세 피파괴 효율 +0.2% / <strong>+1.0%</strong> (15초)</td><td>적</td></tr>
+              <tr><td>번개</td><td>번개 초월·뇌폭 (SHOCK)</td><td>200%</td><td>방어 % 관통 +0.3% / <strong>+1.5%</strong> (15초)</td><td>메인 캐릭터 (얼음 각인 +1.5%와 합산)</td></tr>
+              <tr><td>빛</td><td>빛 초월·폭쇄 (EXPOSE)</td><td>200%</td><td>추가 고정 피해 30% / <strong>+150% 공격력</strong></td><td>적 · <strong>궤도 3 고정 피해</strong> (방/저항/상성/초월강도 우회, 일반숙련·브레이크 적용, 보호막 선차감)</td></tr>
+              <tr><td>어둠</td><td>어둠 초월·붕해 (SHATTER)</td><td>200%</td><td>전속성 저항 감소 -0.4% / <strong>-2.0%</strong> (15초)</td><td>적 · 전 10채널 받는 피해 증가</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sec-title" id="p2-3">2.3~2.5 초월 강도 곱연산 · 초월 치명타 · 산례</h3>
+        <div class="formula">초월 강도 곱연산 = max(1.0, 1 + 초월강도 / 100)       // 초월강도 100당 선형 +100%(+1.0×)
+초월 치명타 배율 = 2.0× (발동 시 고정) / 1.0× (미발동)   // 일반 치확·치피 완전 미참조, 만분율 정수 판정
+초월 기대 배율   = max(1.0, 1 + 초월강도 / 100) × (1 + 초월치명타확률)</div>
+        <details class="example">
+          <summary>§2.5 초월 산례 1~3 핵심 검증 결과 보기</summary>
+          <div class="ex-body">
+            <ul>
+              <li><strong>산례 1 (불 초월 5각인 주폭발 + 브레이크 1.50×):</strong> Lv80 불(공 1850, 초월 60→1.60×, 초월회심 2.0×, 불피증 20%, 전피증 10%) vs Lv85 나무 브레이크 상태(900방→0.50×, 불저항 5%, ΔLv=5→0.8153727, 상성 1.25×, 기초 브레이크 1.50×) ⇒ <code>11449.0566</code> → <strong>11,449</strong> (브레이크 누락 시 7,633으로 1/3 저평가).</li>
+              <li><strong>산례 2 (불 화상 틱 vs 빛 고정피해 추격):</strong> 동일 조건 불 화상 50% 단틱: 비회심 <strong>1,431</strong> / 회심 <strong>2,862</strong>. 빛 추격 150%(2775)는 고정피해 궤도로 일반숙련(<code>1+60/4000=1.015×</code>)×브레이크(1.50×) 적용 ⇒ <strong>4,225</strong> (어둠 상성 1.25× 미적용).</li>
+              <li><strong>산례 3 (나무 조율 시너지):</strong> 초월 200(3.00×), 초월치확 20% → 나무 각인 5중첩(+1% 치확) + 나무 초월(+3% 초월→206) 시 기대 배율 <code>3.600× → 3.7026×</code> (+2.85%).</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <!-- ==================== 2권: PART 03 ~ 04 ==================== -->
+    <section class="vol-section" data-vol="vol2">
+      <div class="vol-banner">
+        <h1>제2권 · 자세 파괴·패링·합동공격 &amp; 타겟팅·경직 저항</h1>
+        <span class="pages">원문 p.25~42 (PART 03~04)</span>
+      </div>
+
+      <!-- PART 03 -->
+      <article class="part-card" id="part3">
+        <h2 class="part-title">PART 03 자세 시스템, 강인도 파괴 및 반격·합동 공격</h2>
+
+        <h3 class="sec-title" id="p3-1">3.1 자세 게이지 용량 · 회복 주기 · 동적 강인도</h3>
+        <ul>
+          <li><strong>보유 분포:</strong> 보스 78종(1종 미보유) + 정예 87종(7종 미보유) = 총 165종. 일반 잡몹 217종은 자세 바 없음.</li>
+          <li><strong>표준 레벨 성장:</strong> 보스 Lv1~30 <strong>7,000</strong> → Lv31~100 선형(Lv80 16,286 / Lv85 17,214) → Lv100~110 <strong>20,000</strong>. 정예 Lv1~30 <strong>5,000</strong> → Lv100 <strong>14,000</strong>. 특수 배율: 특정 암염수 2.50×, 재운자 1.75×.</li>
+          <li><strong>회복 &amp; 그로기 주기:</strong> 피격 중단 후 회복 지연 <strong>60.0초</strong> → 회복 속도 <strong>최대치의 10.0%/초</strong>(약 10초 완충; 암염수 0%/초). 브레이크 그로기 시간 <strong>11.0초</strong>(거자흉조 변체 19.0초, 합동/연격/공중 시 타이머 정지), 기상 버퍼 1.0초(뇌관모 2.0초, 아마르티아 3.1초). <em>※ 1.5초는 UI 문구 중복 방지용으로 전투 보호기 아님.</em></li>
+          <li><strong>비오픈월드 「동적 강인도」:</strong> 오픈월드에서는 비활성화. 던전·심연·멀티에서는 브레이크될 때마다 최대 자세 상한 <strong>+60%/회</strong> (최대 10회, +600%).</li>
+        </ul>
+
+        <h3 class="sec-title" id="p3-2">3.2~3.3 일반 피해 전환 강인도 삭감 &amp; 4중 레벨 압제</h3>
+        <div class="formula">원시 삭감량 = (스킬삭감배율 × 공격자 기초파괴치) × 스킬분류효율 × 적 피파괴효율 × 적 속성피파괴효율 × 레벨압제(0.96^ΔLv)
+최종 차감   = 은행원반올림(clamp(원시 삭감량, 하한, 상한))   ※ 브레이크 상태·월드충돌(&lt;1.0)·고정피해(버그) 시 미발동</div>
+        <div class="grid-2">
+          <div class="mini-box">
+            <div class="mb-head">캐릭터 715타 삭감 배율 분포</div>
+            <ul>
+              <li>≤50%: <strong>90.35%</strong>(646타, 중위 12.02%, 평균 23.86%)</li>
+              <li>50~100%: 4.48%(32타) / =100%: 1.68%(12타) / &gt;100%: 3.50%(25타, 최대 309.31%)</li>
+              <li>슬롯 중위값: 성명기 8.65%, 성결기 20.83%, 성결 합동 41.66%, <strong>공중 낙하 45.83%</strong>, 샤를 강공 타격단 <strong>140.0%</strong>.</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <div class="mb-head">기초 파괴치 3티어 &amp; 4중 압제 게이트</div>
+            <ul>
+              <li><strong>캐릭터(레벨 무관 고정):</strong> 파괴 4인(아비·프란타·지세벨·노노) <strong>770</strong> / 특화 3인(페페·루비·샤를) <strong>560</strong> / 일반 16인 <strong>375</strong>.</li>
+              <li><strong>키보 배율:</strong> 1.0×(202종), 1.5×(26종), 2.0×(7종).</li>
+              <li><strong>4중 압제 게이트:</strong> ①압제 해제 던전 아님 ②아군→몬스터 ③적 압제 스위치 ON ④ΔLv&gt;0 모두 충족 시에만 <code>0.96^ΔLv</code> 적용.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="sec-title" id="p3-4">3.4 반격기(패링) 순수 삭감 특화 파이프라인</h3>
+        <div class="formula">기초 반격 삭감 = max(목표 최대자세 × P_직업비율, 1.0)
+실제 차감량    = 은행원반올림(clamp(반격배율 × 기초반격삭감 × 적 피파괴효율 × 적 무속성자세흡수율, 하한, 상한))</div>
+        <ul>
+          <li><strong>비율 티어(P):</strong> 파괴 직업 <strong>프란타·지세벨·노노 = 10.0%</strong> (단타로 비파괴 대비 +42.9% 높음) / <strong>비파괴 전 직업 및 아비(실장 특례) = 7.0%</strong>.</li>
+          <li><strong>액션 특성:</strong> HP 피해 0, 쿨타임 0초, 에너지 0, 주류 가드창 30프레임(1.0초), 연속 가드창 8프레임부터 32~44프레임, 가드 중 피감 +30%.</li>
+          <li><strong>적용 경계(핵심):</strong> <strong>레벨 압제 완전 면제(0% 감쇠)</strong>. 공격력·치명·속성상성·기초파괴치·공격측 파괴효율 전부 무관하며 오직 <strong>적 최대자세·피파괴효율·무속성흡수율</strong>만 적용. 표준 보스 기준 <strong>Lv35+(10% 패링 793&gt;784)</strong>, <strong>Lv53+(7% 패링 789&gt;784)</strong>부터 동급 샤를 140% 강공을 추월(Lv100 보스 기준 10% 패링 2,000점 → 10회 패링으로 완파).</li>
+        </ul>
+
+        <h3 class="sec-title" id="p3-5">3.5~3.6 성결 합동 처형 · 보스 CC 점감 · 멀티 「성결 연격」</h3>
+        <ul>
+          <li><strong>성결 합동 노드 &amp; 빈사 처형:</strong> 정예 87종·보스 74종 모두 <strong>70.0% 단일 노드</strong> 통일(화진마루 60%, 3종 미설정). 노드 돌파 시 1.0초 컷신 경직(브레이크 취약 미발동). 잔여 자세가 빈사 임계값(정예 <strong>25.0%</strong> / 보스 주류 <strong>27.5%</strong>, 14종 25.0%) 이하일 때 처형 권한 합동공격 적중 시 <strong>잔여 게이지 즉시 0 처형</strong>.</li>
+          <li><strong>보스 CC 지속시간 점감 (47/79 보스):</strong> 브레이크 그로기 시간(11초)은 <strong>절대 줄지 않음</strong>. 빙결·기절·도발·속박 등 <strong>하드 CC</strong>만 20초 롤링 윈도우 내 <strong>1회 100% → 2회 50% → 3회+ 0%(면역)</strong> 감쇠 (예: 얼음 초월 2.5s → 1.25s → 0s).</li>
+          <li><strong>멀티 「성결 연격」 (위기토벌 등 2~3인):</strong> 보스 브레이크 시 내부쿨 5.0초 확인 후 <strong>6.0초 응답창</strong> 개방(창 활성 중 보스 자세 회복·그로기 타이머 동결). 25m 이내 생존·비구조 대원(브레이크 유발자 포함) 전원 1회 응답 가능. 2인 미만 취소, <strong>마지막 응답자 단독 정산</strong>(서버가 2P 2.0× / 3P 3.0× 가중 누적한 기수 <code>D_연격</code>을 클라이언트가 1.0×로 직독).</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>연격 분기</th><th>타수 구성</th><th>단타 구조계수 (합계)</th><th>피해 파이프라인 &amp; 회수 에너지</th></tr></thead>
+            <tbody>
+              <tr><td><strong>2P 「열계 굉명」</strong></td><td>경타 9 + 종결 1</td><td>경타 0.027775×9 + 종결 0.2500 (합 <strong>0.499975</strong>)</td><td rowspan="2"><strong>불속성 일반 피해 전 곱연산</strong>(방어·불피증·통용·일반숙련·치명·브레이크 1.50× 전부 적용, 고정피해 아님). 타당 캐릭 0.5799 / 키보 2.2799 기초 에너지(2P 10타: 5.799/22.799, 3P 9타: 5.219/20.519).</td></tr>
+              <tr><td><strong>3P 「성휘 재결」</strong></td><td>경타 8 + 종결 1</td><td>경타 0.0416625×8 + 종결 0.3333 (합 <strong>0.6666</strong>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <details class="example">
+          <summary>§3.8 산례 4 (성결 연격 2P vs 3P 실전 검증) 보기</summary>
+          <div class="ex-body">
+            서버 하달 <code>D_연격 = 100,000</code>, 마지막 응답자 Lv85(불+30%, 통용+20%, 초월 400→1.10×, 치피 150%), 보스 Lv85(800방→925/1725, 브레이크 1.50×) ⇒ 총 곱연산 <code>M = 2.0703913</code>.<br>
+            • <strong>2P 열계 굉명:</strong> 경타 <code>5,751 × 9</code> + 종결 <code>51,760</code> = <strong>103,519</strong><br>
+            • <strong>3P 성휘 재결:</strong> 경타 <code>8,626 × 8</code> + 종결 <code>69,006</code> = <strong>138,014</strong> (고정피해 오산 49,998/66,660 대비 2배 이상 차이).
+          </div>
+        </details>
+      </article>
+
+      <!-- PART 04 -->
+      <article class="part-card" id="part4">
+        <h2 class="part-title">PART 04 타겟팅 메커니즘, 액션 제어 및 경직 저항 체계</h2>
+
+        <h3 class="sec-title" id="p4-1">4.1 자동 타겟팅 3모드 실제 가중치 &amp; 4단계 퍼널</h3>
+        <div class="formula">타겟팅 점수 = F_거리(1 - d_xz/R) × W_거리 + F_방향(1 - θ_xz/180°) × W_방향 + (점착활성 &amp; 기존타겟) × W_점착  (XZ 평면 투영)</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>설정 모드</th><th class="num">거리 W</th><th class="num">방향 W</th><th class="num">점착 W</th><th>섹터 각도 및 퇴화 특성</th></tr></thead>
+            <tbody>
+              <tr><td>이동 방향 우선</td><td class="num">70%</td><td class="num">30%</td><td class="num">0%</td><td>스킬 섹터각 준수 · <strong>무입력(|v|²&lt;10⁻¹⁰) 시 무방향 퇴화 → 기존 타겟 단락 보락</strong></td></tr>
+              <tr><td>카메라 방향 우선 (기본)</td><td class="num">70%</td><td class="num">30%</td><td class="num">0%</td><td>스킬 섹터각 준수 · 카메라 수평 전방 기준 (정지 시 퇴화 안 함)</td></tr>
+              <tr><td>거리 우선</td><td class="num">50%</td><td class="num">30%</td><td class="num">20%</td><td>1단계 검색각 <strong>360° 확장</strong> · 유일하게 점착 20% 가점 적용</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>4단계 퍼널:</strong> Step0 하드락(주동 락온, 반경 25m, 60° 우선, 보스 2.0×/정예 1.5×) 최우선 단락 → Step1 무입력 정지 시 기존 타겟 보락 → Step2 1단계 원통 섹터(주류 반경 10m/6m/15m, 각도 120°/45°) → Step3 2단계 360° 구형 예비(주류 20m/10m).</li>
+          <li><strong>8종 스킬 지향 모드(5,720타):</strong> 모드0(자동락온+피격본 3D 조준) <strong>73.8%</strong>, 모드3(연타 유지·15° 재판정) 8.8%, 모드1(순수 입력방향) 7.8%, 모드4(추적+카메라 예비) 6.0%.</li>
+          <li><strong>실전 헛방·점착 원인:</strong> ①이동속도 예측(리드샷) 0 ②에어본 상태 시 본(Bone) 3D 조준 실패 후 중심 좌표 퇴화 ③검색 반경(10~20m)과 근접 유지거리(전 캐릭터 통일 <strong>0.4m</strong>) 단층 ④이동 방향 우선에서 연타 중 방향키를 잠깐 떼면 Step1 단락 보락 발동.</li>
+        </ul>
+
+        <h3 class="sec-title" id="p4-2">4.2~4.4 쌍궤도 강인성 완전 격리 (경직 저항 vs 자세 파괴)</h3>
+        <div class="formula">피격 경직 발동 조건: 공격단 단절력 ≥ 피격자 실시간 유효 항격력   (등호 포함 ≥ !)
+실시간 유효 항격력 = 동적 항격력(기초 + 스킬/정현) + max(활성 보호막 항격력) + Δ환경상태(탑승+50, 수영+50, 포획조준+99)</div>
+        <ul>
+          <li><strong>완전 격리 원칙:</strong> 갑궤(경직 저항/항격력)는 "내가 맞고 끊기는가"만 결정하며, 을궤(자세 파괴/브레이크) 및 피해 감소와는 <strong>100% 무관</strong>.</li>
+          <li><strong>수치 계단(10단위 설계):</strong> 개체 기본 항격력 <strong>1</strong>(96.0%). 공격 단절력 9,430타 분포: ≤5(경미, 20.7%) / <strong>15(일반 평타, 32.4%)</strong> / <strong>25(강공·성명기, 28.0%)</strong> / <strong>35(강단절·단절력+1단, 15.3%)</strong> / <strong>45(고급 압제, 3.2%)</strong> / 100+(메커니즘 강제, 0.5%).</li>
+          <li><strong>다중 보호막 최댓값 덮어쓰기:</strong> 합산 불가, 최고값 1개만 적용. 전 보호막(118종)은 <strong>0(111종, 카탈루 등 대부분 캐릭 보호막 포함) / 30(6종) / 50(1종)</strong> 3단뿐(10단 보호막 없음).</li>
+          <li><strong>문구 해독:</strong> <strong>「자신 강인성 효과 1단계 향상」 = 항격력 +10</strong>. 단독 1→11은 15단 평타에도 끊기지만, 강공 차징이 주는 <strong>40단 의사 슈퍼아머</strong>에 겹쳐 <strong>50단</strong>이 되면 <strong>45단 중형 압제를 완전히 버팀</strong>. (진 슈퍼아머 99/100단: 릴리 메인계승 7초+99, 샤를 성명기 8초+98→99, 모인 1정현 평타4~5단+99).</li>
+          <li><strong>피격 보호시간(기본 1.0초):</strong> 경직 면역 쿨타임이 아니라, 다수 적의 무한 경직을 막기 위한 <strong>경직 상태 강제 탈출 상한</strong>.</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ==================== 3권: PART 05 ==================== -->
+    <section class="vol-section" data-vol="vol3">
+      <div class="vol-banner">
+        <h1>제3권 · 키보 성결(포획) 확률 모델 및 천장 시스템</h1>
+        <span class="pages">원문 p.43~54 (PART 05)</span>
+      </div>
+
+      <article class="part-card" id="part5">
+        <h2 class="part-title">PART 05 키보 성결, 성공률 수학 모델 및 천장 메커니즘</h2>
+
+        <h3 class="sec-title" id="p5-1">5.1 3계층 폐루프 · 6+1 사전 관문 · 3단 단락</h3>
+        <ul>
+          <li><strong>사전 6+1 관문(1.0 판정 순서):</strong> ①흉수/스토리 퀘스트 ②적 소환물 ③주간 강력 키보 상한 ④레벨 상한(<strong>현행 9999 방행</strong>, 조준 자체는 차단 안 함) ⑤<strong>HP 임계값</strong>(보스 41종만 존재: ≤15% 5종, ≤18% 1종, ≤21% 2종, ≤25% 1종[뇌관모], ≤30% 32종) ⑥<strong>스킬 포획 불가 프레임 창</strong>(14개 적 62구간 + 공용 25구간 = 87구간; 삼채영접 15구간 최다, 암염수만 유일하게 113프레임 지연 시작) + <strong>성채 전용 관문</strong>(10단계 환채 카드는 이미 이색/성채인 대상에게 사용 거부).</li>
+          <li><strong>실시간 확률 3단 단락:</strong> ①10단계 환채 카드 100% 직통 → ②서버 <strong>0.25초 주기 실시간 권위 동기화</strong> 덮어쓰기 → ③회신 전 로컬 동형 공식 예비 표시.</li>
+        </ul>
+
+        <h3 class="sec-title" id="p5-2">5.2 7단계 성공률 공식 · 10단계 카드 · W1~W7 지역 보너스</h3>
+        <div class="formula">Step 1 저항 임계값 Y : Y = floor(잔여HP비 × h) - d + L_키보 + 1
+  ※ 표준 h = 5 (249/258종, 20%당 1계단; 잔여HP비 미절삭). 도감 d ∈ {0(전0단 18종), 1, 6, 11, 16, 21}
+Step 2 종합 추력 x   : x = 카드계수(20~115) + 월드지역보너스(+0~+50, 유효 32구역만) + 요리 + 둥지(0)
+  • 압도 구간 (x &gt; Y)     : K = max(1 - (Y + L)/(2x), 0.005)
+  • 접전 구간 (L ≤ x ≤ Y) : K = (x - L)² / [2x(Y - L) + 1] + 0.005
+  • 월급 허약 (x &lt; L)     : K = (1 - Y/310) × 0.005
+Step 3 종족 가중치   : P0 = M_종족 × K    (M ∈ [0.6×, 2.0×] 13단계; 포획가능 211종 중 1.5×가 89종 주류)
+Step 4 연결력 C 대조 : C ≥ L → P_수정 = P0 × min(C/L, 1.2)   |   C &lt; L → P0 × 월급감쇠(등급, L-C)
+Step 5 백분율 절삭   : P_절삭 = min(P_수정, 1.0) × 100%
+Step 6 소프트 천장   : P_천장 = min(P_절삭 × R(W)^N_실패, 100%)   (하드 천장 전 카드 9999 폐쇄!)
+Step 7 표시 양자화   : 0.01% 반올림(round half up), ≥100→100, &lt;1→최소 0.01% 바닥. UI 메인 ≥1%는 0.1% 표기.</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>품질 계단 (내부ID)</th><th>카드 명칭</th><th class="num">계수</th><th class="num">W1</th><th class="num">W2(곡/성)</th><th class="num">W3</th><th class="num">W4</th><th class="num">W5</th><th class="num">W6</th><th class="num">W7</th><th>보스 소프트천장</th></tr></thead>
+            <tbody>
+              <tr><td>1단 백 (1)</td><td>일반 성결 카드</td><td class="num">20</td><td class="num">+0</td><td class="num">+22</td><td class="num">+30</td><td class="num">+40</td><td class="num">+42</td><td class="num">+44</td><td class="num">+46</td><td><span class="badge b-err">폐쇄(9999)</span></td></tr>
+              <tr><td>2단 녹 (2)</td><td>기특 성결 카드</td><td class="num">28</td><td class="num">+0</td><td class="num">+22</td><td class="num">+28</td><td class="num">+36</td><td class="num">+38</td><td class="num">+40</td><td class="num">+42</td><td><span class="badge b-err">폐쇄(9999)</span></td></tr>
+              <tr><td>3단 녹 (7)</td><td>정미 성결 카드</td><td class="num">40</td><td class="num">+0</td><td class="num">+20</td><td class="num">+24</td><td class="num">+32</td><td class="num">+34</td><td class="num">+36</td><td class="num">+38</td><td><span class="badge b-err">폐쇄(9999)</span></td></tr>
+              <tr><td>4단 청 (3)</td><td>진귀 성결 카드</td><td class="num">48</td><td class="num">+10</td><td class="num">+35/+30</td><td class="num">+30/+22</td><td class="num">+26</td><td class="num">+28</td><td class="num">+30</td><td class="num">+32</td><td><span class="badge b-err">폐쇄(9999)</span></td></tr>
+              <tr><td>5단 청 (8)</td><td>출중 성결 카드</td><td class="num">58</td><td class="num">+10</td><td class="num">+30/+25</td><td class="num">+24</td><td class="num">+28</td><td class="num">+30</td><td class="num">+32</td><td class="num">+34</td><td><span class="badge b-err">폐쇄(9999)</span></td></tr>
+              <tr><td>6단 자 (4)</td><td>찬란 성결 카드</td><td class="num">68</td><td class="num">+20</td><td class="num">+22</td><td class="num">+20/+22</td><td class="num">+22</td><td class="num">+24/+28</td><td class="num">+32</td><td class="num">+35</td><td><span class="badge b-ok">개방(1회~)</span></td></tr>
+              <tr><td>7단 자 (6)</td><td>탁연 성결 카드</td><td class="num">78</td><td class="num">+20</td><td class="num">+20/+22</td><td class="num">+20/+22</td><td class="num">+25</td><td class="num">+32</td><td class="num">+34</td><td class="num">+35</td><td><span class="badge b-ok">개방(1회~)</span></td></tr>
+              <tr><td>8단 금 (5)</td><td>유광 성결 카드</td><td class="num">90</td><td class="num">+20</td><td class="num">+20/+22</td><td class="num">+20/+22</td><td class="num">+30</td><td class="num">+30/+35</td><td class="num">+40</td><td class="num">+35</td><td><span class="badge b-ok">개방(1회~)</span></td></tr>
+              <tr><td>9단 금 (9)</td><td>무결 성결 카드</td><td class="num">115</td><td class="num">+25</td><td class="num">+20/+25</td><td class="num">+25</td><td class="num">+35</td><td class="num">+40/+42</td><td class="num">+45</td><td class="num">+50</td><td><span class="badge b-ok">개방(1회~)</span></td></tr>
+              <tr><td>10단 환채(10)</td><td>환채 성결 카드</td><td class="num">100%</td><td colspan="7" class="ctr">고정 100% 필중 우회 (포획 시 이색/성채 전환; 이색 대상 금지)</td><td><span class="badge b-acc">필중</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:12.4px;color:var(--text-muted);">※ 지역 보너스는 전 110구역 중 <strong>32개 유효 하위구역</strong>(신아산곡 18 + 플리스 성방 14)만 발동(나머지 78구역 +0). W1→W2 전환 시 일반 카드 +22 보정으로 표준 44샘플 100% 달성률이 <strong>16%→91%</strong>로 급등.</p>
+
+        <h3 class="sec-title" id="p5-3">5.3 연결력 3차원 성장(최대 121) &amp; 연결 혼란</h3>
+        <ul>
+          <li><strong>연결력 공식:</strong> <code>C = 초기 20 + 성식 레벨(Lv1~80, 누적 +69) + 하우징 테크 「연결의 힘 I~V」(Lv5 +8 / Lv20 +12 / Lv30 +5 / Lv40 +2 / Lv50 +5 = +32) = 최대 121pt</code> (Lv50에 105pt로 Lv100 돌파, Lv80에 121pt로 Lv100 대상 1.20× 풀보너스).</li>
+          <li><strong>포획 월급 감쇠 주요선:</strong> ΔL=+5(일반 66.89% / 정예 50.40% / 보스 44.93%), <strong>산술 0% 귀환선: 일반 +16 / 정예 +11 / 보스 +9</strong> (표시 양자화 0.01% 바닥 유지).</li>
+          <li><strong>출전 「연결 혼란」 독립 곡선:</strong> 관용 구간(0% 패널티) 일반 ΔL≤5 / 정예 ≤4 / 보스 ≤3. 초과 시 공/방/HP 최대 <strong>-90%</strong> 감쇠(10% 바닥), 스킬 불발, 육성 잠금. <strong>해제 조건 = <code>L_키보 - 5/4/3</code></strong>.</li>
+        </ul>
+
+        <h3 class="sec-title" id="p5-4">5.4~5.6 소프트 천장 · UI 7항목 분해 · 산례</h3>
+        <ul>
+          <li><strong>하드 천장 전면 폐쇄 &amp; 전용 격리:</strong> 전 1~10단계 하드 천장 임계값 <strong>9999</strong>. 소프트 천장은 <code>(개체ID + 카드ID)</code> 조합으로 엄격 격리(전투 이탈·타겟 전환·카드 교체 시 초기화 → 저급 카드 스택 쌓기 불가).</li>
+          <li><strong>월드 난이도 양방향 밸런스:</strong> W1→W7 상승 시 지역 보너스(+추력)는 올라가지만, 소프트 천장 배율은 하락(예: 6단 찬란 카드 보스 기준 W1 <code>1.16×</code> → W7 <code>1.04×</code>; 8단 유광 카드 보스 W1 <code>1.24×</code> → W7 <code>1.12×</code>).</li>
+          <li><strong>UI 7항목 분해 트릭:</strong> 각 인자를 1단 낮춘 한계 차분 민감도 투영 후, UI에서 7항목을 모두 내림 절삭하고 남은 잔차(+지역 보너스 전액)를 <strong>「성결 카드 보너스」</strong>에 일괄 합산해 총합과 강제 일치시킴.</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ==================== 4권: PART 06 ==================== -->
+    <section class="vol-section" data-vol="vol4">
+      <div class="vol-banner">
+        <h1>제4권 · 하우징 생산, 직종 효율, 포만감 및 탈것 기동성</h1>
+        <span class="pages">원문 p.55~69 (PART 06)</span>
+      </div>
+
+      <article class="part-card" id="part6">
+        <h2 class="part-title">PART 06 하우징 시스템, 직종 능률 및 생태 운영</h2>
+
+        <h3 class="sec-title" id="p6-1">6.1~6.2 제작 공시 · 농사 생명주기</h3>
+        <div class="formula">제작 소요시간: T_제작 = max(1, floor(T_기준 × (1 - B_비직종) × (1 - E_직종(S) × F_피로)))
+  ※ 시간감소형(예: -10%) = (1 - r)  |  효율상승형(예: +10%/+20%) = 1/(1 + e) = 0.9091 / 0.8333
+  ※ 절대 하한 1초 (장신구 단조 22종은 기준 1초 → 가속 특성 실효 0%). F_피로 = 0.40 (포만감 &lt; 10)
+작물 성장시간: T_총 = floor(T_성장 × (1 - B_급수)) + floor(T_성숙전 × (1 - B_급수))
+  ※ B_급수 = E_급수(S)×F_피로 + 농기구개량(10%) + 파종/급수선봉(3/5/10%) (동일 풀 합연산)</div>
+        <ul>
+          <li><strong>농사 핵심 규칙:</strong> 파종 단계는 실기 스킵. 축수 상한 <strong>360</strong>, 자연 증발 <strong>2초당 1</strong>, 급수 속도 <strong>60/초</strong>(수동·키보 동일). 수분 0 시 단축 버프 정지.</li>
+          <li><strong>승급/강등 &amp; 비옥밭(양전) 오해 정정:</strong> 1성(승20/강20/유60), 2~3성(15/20/65), 4성(10/25/65), 5성(0/25/75). 황금화 기본 0.15%(비옥밭 +0.15% 서버 판정, 추가 수확 +25%/80% 파라미터). <strong>비옥밭은 성장 가속이 0%(커뮤니티 1.80× 설은 오독)</strong>.</li>
+        </ul>
+
+        <h3 class="sec-title" id="p6-3">6.3~6.4 8대 채집시설 · 방목 일일 상한 · 6대 효율 곡선</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>시설 / 시스템</th><th>직종</th><th>창고·용량 상한 (풀확장)</th><th>핵심 산출 주기 &amp; 상한 규칙</th></tr></thead>
+            <tbody>
+              <tr><td>임과원</td><td>벌목</td><td>29칸 × 2,000 = 58,000</td><td>연목(7개/108s), 섬유(4/180s), 버섯·과일·즙석(1/576s)</td></tr>
+              <tr><td>풍동/섬석/경철/공철 광산</td><td>채광</td><td>20칸 × 2,500 = 50,000</td><td>광석·석재·보석 독립 주기(72s~7,884s), 일일 상한 없음</td></tr>
+              <tr><td>성휘 광산</td><td>채광</td><td>100칸 × 100 = 10,000 (미확장 1,000)</td><td>성결의 빛(1/396s). 미확장 시 야외 보너스 포함 약 14시간 만에 만창 정지</td></tr>
+              <tr><td>원소 제단</td><td>원소</td><td>36칸 × 1,000 = 36,000</td><td>기초 7원소(288s), 빛·어둠(792s). <strong>계정 단일 원소 보유 상한 23,000</strong></td></tr>
+              <tr><td>투식점</td><td>돌봄</td><td>35칸 × 1,000 (알 1개=1칸)</td><td>육류/가죽(468s), 파란 알(39,276s=10.91h). 알 중첩 불가</td></tr>
+              <tr><td><strong>키보 방목</strong></td><td>돌봄</td><td>12~36마리 (큐 999 / 알 10칸)</td><td>1티어 1,080s / 2~4티어 720s / 특산 1,800s / 염광석 7,200s (100% 드롭). 추가 30→20회(<strong>일 400회</strong>), <strong>서프라이즈 100→70회(일 30회 하드캡, 04:00 리셋 → 풀속 11마리면 포화)</strong></td></tr>
+              <tr><td>심득 경험치 &amp; 기타</td><td>전반</td><td>농지 100칸(50+50), 부화기 3기</td><td>일일 경험 상한: <strong>공업 7,000 / 농목 2,800 / 모험 5,000</strong>. 거래소 주간 1,000만, 방생보상 일 30회, 호감상호작용 일 500(쓰다듬기 50)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>직종 점수 S</th><th class="num">①제작 단축</th><th class="num">②씨앗 회수/승급</th><th class="num">③급수 성장단축</th><th class="num">④장신구 단조</th><th class="num">⑤알 부화 단축</th><th class="num">⑥채집/방목 단축</th></tr></thead>
+            <tbody>
+              <tr><td>1점</td><td class="num">1.00%</td><td class="num">1.00%</td><td class="num">1.00%</td><td class="num">16.67%</td><td class="num">16.67%</td><td class="num">1.00%</td></tr>
+              <tr><td>40점</td><td class="num">40.00%</td><td class="num">8.60%</td><td class="num">6.54%</td><td class="num">50.00%</td><td class="num">50.00%</td><td class="num">13.09%</td></tr>
+              <tr><td>50점</td><td class="num">50.00%</td><td class="num">10.50%</td><td class="num">7.84%</td><td class="num">55.00%</td><td class="num">54.20%</td><td class="num">16.19%</td></tr>
+              <tr><td>80점 (변곡)</td><td class="num">80.00%</td><td class="num">16.20%</td><td class="num">14.53%</td><td class="num">71.43%</td><td class="num">66.67%</td><td class="num">25.49%</td></tr>
+              <tr><td><strong>100점 (만점)</strong></td><td class="num"><strong>90.00% (10×)</strong></td><td class="num"><strong>20.00%</strong></td><td class="num"><strong>20.00%</strong></td><td class="num"><strong>80.00% (5×)</strong></td><td class="num"><strong>72.22%</strong></td><td class="num"><strong>31.82% (+46.7%)</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:12.4px;color:var(--text-muted);">※ 단조 품질 해금: 1~20 백 / 21~30 녹 / 31~40 청 / 41~50 자 / <strong>51~100 금색 전설</strong> (품질 치명타 확률은 서버 권위 판정, 단조 경험치 0).</p>
+
+        <h3 class="sec-title" id="p6-5">6.5 키보 포만감 전 구간 &amp; 특성 한계수익 분석</h3>
+        <ul>
+          <li><strong>통일 규격 &amp; 피로선:</strong> 전 216종 체형 무관 <strong>상한 100 / 초기 60</strong>. <strong>엄격히 &lt;10(0~9pt)</strong>일 때만 단일 피로 발동(직종 가속 ×0.40; 0pt여도 정지 안 함; 2배·반환·치명·경험치 전부 무관). 전투·대결·팔로우·보관함·대기는 0소모.</li>
+          <li><strong>소모 경로:</strong> ①주기(체형 무관): 채집·고급부화·방목수확 <strong>576s/pt(6.25/h)</strong>, 농지 <strong>720s/pt(5.00/h)</strong>, 경작오두막·투식점 <strong>864s/pt(4.17/h)</strong>. ②단회(완료 시 차감): 일반제작 1~30pt, 장신구 단조 <strong>20pt</strong>, 알 부화 <strong>50pt</strong>. ③탈것: 일반주행·점프·활공 0pt, 질주/스킬만 이산 소모(육지 0.25/0.15, 수륙 0.30/0.20, 비행 0.40/0.25, 단아철종패주 0.90/1.10).</li>
+          <li><strong>회복 경로(자동 회복 없음):</strong> ①<strong>키보 식탁</strong>(1개 한정, 19슬롯, <code>3,000 + 레벨증가[Lv100 +31,700 = 34,700]</code>, 50pt/s, 동시 8마리, 식사 중 작업 일시정지, 「고에너지 식이법」 <code>기초 + max(1, floor(기초×10%))</code>) ②수동 급여(호감도 0, 가방 급여는 1개 이상 낭비 시 차단) ③탈것 간식 주머니(슬롯당 999, 기본 임계 31pt).</li>
+          <li><strong>특성(34그룹 102종) 벽 충돌 결론:</strong> 더블 산출(12그룹, 3/5/10%)은 창고·미립자(23,000)·일일 경험 상한을 절대 돌파 못 함. <strong>[단조 선봉](-10%)은 1초 하한으로 실효 0.00%</strong>인 반면 [단조 천성](+10% 반환)은 100% 유효. 성휘 광산 [채광 선봉]은 프리뷰 기준 야외 고정(+1,505/일)이 희석돼 실효 +1.41%.</li>
+        </ul>
+
+        <h3 class="sec-title" id="p6-6">6.6~6.7 탈것 51종 7모달 &amp; 이동속도·질주 모델</h3>
+        <div class="formula">패널 이동속도 = floor(종족기초[350~900] × K_개체[0.92~1.10] × (1 + 기승테크[최대10%]) × K_포만)
+  ※ 100pt = 1.00 m/s. 레벨 성장 계수 = 1.0 (레벨업 속도 증가 없음).
+  ※ K_포만: ≥30% → 1.00 | 10~29.99% → 0.80 | &lt;10% → 0.50 (0pt여도 탑승·점프 가능, 질주/스킬만 소모치 미달 시 차단)</div>
+        <ul>
+          <li><strong>개체 속도 30단 분포(우편향):</strong> 평균 100%, P90 105.45%, P99 109.32% (느림 2.76% / 표준 68.37% / 탁월 24.70% / 극한신속 4.17%, 스토리 6종은 1.00× 고정).</li>
+          <li><strong>질주 동역학 &amp; 천장 「뇌우수」:</strong> 전 51종 질주 순항 기준 <strong>1,200(12m/s)</strong> 통일, 일반 쿨 5.5~6.0초. <strong>뇌우수</strong>는 기초 900 + 최단 쿨 <strong>4.0초</strong> + 순간 폭발 <strong>3.02×</strong> (표준 3,624 [36.24 m/s], 1.10× 극한 개체 <strong>3,986</strong> [39.86 m/s], 143.5 km/h).</li>
+          <li><strong>활공 전용 스태미나(묘계/채계 4종):</strong> 포만감과 완전 독립. 상한 120, 소모 18/s(최대 6.67초), 착지 회복 7/s(완충 17.14초).</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ==================== 5권: PART 07 ~ 09 ==================== -->
+    <section class="vol-section" data-vol="vol5">
+      <div class="vol-banner">
+        <h1>제5권 · 핵심 육성 성장, 키보 대결(링 모드) &amp; 부록 속람표</h1>
+        <span class="pages">원문 p.70~99 (PART 07~09)</span>
+      </div>
+
+      <!-- PART 07 -->
+      <article class="part-card" id="part7">
+        <h2 class="part-title">PART 07 핵심 육성 및 기저 수치 성장 모델</h2>
+
+        <h3 class="sec-title" id="p7-1">7.1 에너지 시스템 (캐릭터 성결 축능 &amp; 키보 이중 궤도)</h3>
+        <div class="grid-2">
+          <div class="mini-box">
+            <div class="mb-head">캐릭터 성결 축능 (전 23명 상한 100pt)</div>
+            <ul>
+              <li><strong>① 공격 적중:</strong> <code>(기초/10000) × (1 + 통용회복 + 공격회복)</code>. 670타 범위 0.15~3.97pt(중위 0.4249, 활 중위 최고 0.5200, 쌍검 최대 3.9700). 내부쿨 주류 9999ms(1회 제한). <strong>오프필드 50% 공유</strong>(공격자 증폭 상속, 자체 증폭 미참조).</li>
+              <li><strong>② 극한 회피:</strong> 전/후방 회피 지속 ≥10프레임(60fps 약 0.167s) → <strong>1.05s 일괄 슬로우</strong>(0.8+0.25 동시 기록, 연장 없음) + 400ms 무적 + 즉발 에너지 0 + 동프레임 자동 극한 반격.</li>
+              <li><strong>③ 전투 자연회복(0.1s 틱):</strong> 온필드 <strong>0.4170/s</strong>(완충 239.8s), 오프필드 <strong>0.2084/s</strong>(479.8s). <strong>「자동회복 증폭」만 독립 적용</strong>(통용회복 무관). 교체 시 고정 회수 없음.</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <div class="mb-head">키보 에너지 이중 궤도</div>
+            <ul>
+              <li><strong>일반 동반전 키보(상한 100):</strong> 자연초당·피격회복 없음. 캐릭터 적중 시 약 <strong>3.90×</strong> 비율의 키보 기초 에너지를 <strong>100% 공유</strong>(단, <strong>키보 자체</strong> 통용+공격 증폭 적용). 궁극기 시전 즉시 0 초기화, <strong>전투불능 후 부활 시 기존 에너지 보존</strong>.</li>
+              <li><strong>키보 대결(링 모드):</strong> 입장 시 기존 4종 회복 스탯 0 초기화, 궁극기 상한 덮어쓰기(460~600pt 217종 / 100pt 22종). 온필드 <strong>20pt/s</strong> + 1/2번 스킬 시전 시 40/110pt + <strong>피격 전환(단회 상한 60pt)</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="sec-title" id="p7-2">7.2 캐릭터 성장: Lv100 · 12임계 · 60성사 · 호감도 · 6정현</h3>
+        <ul>
+          <li><strong>레벨 곡선(Lv1~100 평활):</strong> 성식 레벨 게이트(1→30, 20→50, 30→60, 40→70, 50→80, 60→90, 70→100). 돌파 계단 없이 완전 연속. 누적 경험 829,020 / 165,804 유니. Lv100 템플릿: 공 726 / 방 160 / HP 3,600 / 초월 200 / 파괴 100 (캐릭별 계수 곱셈 후 HP 내림, 나머지 은행원 반올림).</li>
+          <li><strong>12단계 임계(11회 승급, 전원 동일):</strong> Lv1(I~V), Lv60/70/80(V~VIII), Lv90(VIII→IX부터 증가량 2배), Lv100(IX~XII). 누적 <strong>+120공 / +30방 / +600HP</strong> (283,000 유니 + 전용 소재 24개, 반환 34,500 유니 + 순수억흔 3개).</li>
+          <li><strong>60슬롯 성사(7템플릿, 301k 유니 + 미립자 12,280):</strong> 모두 1단계 백자 귀속 + 핵심 4스킬(평/성명/성휴/성결) 각 <strong>+10레벨(→Lv11)</strong>.
+            <br>· 초월특화 A1~A4(12명): 공 +220~232, 초월 <strong>+416~+462</strong> (A2 투산소옥·시프리아·모인 / A3 테라라 +462)
+            <br>· 직타공격 B1~B2(7명): 공 <strong>+480~+484</strong>, 초월 +0 / 직타체력 B3(4명, 미사·루루카·카탈루·애니스): 공 +420, HP <strong>+2,100</strong>.</li>
+          <li><strong>호감도 &amp; 정현:</strong> 호감도 Lv10(누적 72k) = +18공 / +110HP (2단계 녹자). 정현 3/5단계 고정값은 <strong>계산 1단계 백자 / UI 녹자</strong>.</li>
+        </ul>
+
+        <h3 class="sec-title" id="p7-3">7.3~7.4 키보 인자(234종) · 원맥 · 유대 · 평점 · 잠재 훈련</h3>
+        <ul>
+          <li><strong>8슬롯 인자(234종):</strong> Lv0 전원 해금. <strong>1번 선천 슬롯</strong>(96종: 공용 3단 66 + 전용 3성 30, 열매 교체 불가; 야생 초기 확률 1성 84.42% / 2성 11.43% / 3성 4.16%), <strong>2~8번 자유 슬롯</strong>(138종: 일반 102 + 디버프 12 + 무지개 24). 돌연변이 상한 100회, <strong>1번 선천 슬롯 적중 시 확인 없이 자동 무손실 승급(1→2→3성)</strong>.</li>
+          <li><strong>키보 성장 &amp; 6단계 원맥(20스텝):</strong> Lv1~100 경험 446,525(<strong>0유니</strong>). 원맥 Lv50/60/70/80 게이트(631k 유니+원맥과+에코 21/9개). 1단계 백자(성격·잠재 곱셈 후 가산 → 키보% 적용): <strong>치명파괴형(167종)</strong> +450공/+338방/+13500HP/+33.75%치확/+25파괴 | <strong>초월특화형(52종)</strong> +450/+338/+13500/+25파괴/<strong>+336초월/+36%초월치확</strong> + 액티브 +5레벨.</li>
+          <li><strong>서버 평점(F~SSS) &amp; 이색/성채:</strong> 서버 권위 산출(6차원 잠재 가중치 5 최우선 → Lv1 올SSS가 Lv100 올F보다 고점). 인자 점수: -42(진홍) / -26(연홍) / +257(1성) / +384(2성) / +512(3성) / +639(무지개). 형태·희귀도 계수 K∈[0.60, 1.25] 적용(표준 1.00× 시 SSS ≥18,400, 최고 1.25× 시 ≥23,000). <strong>이색·섬광·성채 형태는 스탯/평점 보너스 0</strong>.</li>
+          <li><strong>왕관 자질 공식(순정수, B=5 기준):</strong> 추천속성 <code>(L-5)×w(L)</code>(단일추천 w=5/4/5, 이중추천 w=5/4/3/4), 비추천 <code>max(L-5, -3)</code>. 총합 ≤-1(평범) / 0~3(약간) / 4~8(잠재충만) / 9~12(천자출중) / <strong>≥13(천부이품 최고왕관)</strong>.</li>
+          <li><strong>잠재 훈련 &amp; 잠재 열매:</strong> 동종·동진화단계·엄격 상위(&gt;) 제물 소모(방생). <strong>현행 100% 성공</strong>(체류 가중치 0), 제물 등급이 최대 점프 상한. F~B는 최대 S까지 점프, <strong>A~SS는 무조건 +1 고정</strong>. 0유니, 보급 400/640/1200(비추천 절반). 잠재 열매 6종은 개당 +100경험 = <strong>확정 +1단계</strong>(F→SSS 8개, 포만감 무관).</li>
+        </ul>
+
+        <h3 class="sec-title" id="p7-5">7.5~7.7 장비(147종) · 영자(77종) · 적 스케일링</h3>
+        <ul>
+          <li><strong>장비 5단계 품급(160%~200%):</strong> <code>trunc(기초 × Q_품급)</code>. 직업 제한 없음. 5성 금장 확률: 1단 25% / 2단 32.5% / 3단 30% / 4단 10% / <strong>5단 전설(200%) 2.5%</strong>. 동명 고품급 + 10,000 유니로 강화·돌파·옵션 <strong>100% 무손실 계승</strong>.</li>
+          <li><strong>장비 23종 스킬 옵션 &amp; 10종 세트:</strong> 동명 옵션 레벨 합산(<code>ΣLv</code>). Lv10+ 질변 4종(누세/벽립/생식/초월강도). 10종 세트는 상의·하의·귀걸이·반지 4부위만 해당(<strong>무기 세트 미포함</strong>).</li>
+          <li><strong>영자(77종):</strong> Lv1~100 7단계 돌파 평활 성장(공·HP 약 8.37×). <strong>7종 부옵은 5레벨마다 이산 도약</strong>(21계단, 약 6.67×, 속성피증 부옵 없음). 패시브 5단계 2.0× 선형. <strong>직업 제한 40종은 패시브만 제한</strong>(주옵·부옵은 타직업 착용 시에도 100% 적용).</li>
+          <li><strong>던전/심연 적 스케일링 &amp; 다중 체력바:</strong> 심연 「일도진영」 3모드 공 150%, 자세 100%, HP 140%~2,270%+(시변원의 7층). 의뢰 던전 공 90% / HP 75% / 자세 75%. 보스 다중 체력바(30개 보스)는 가중 비율 분할 후 마지막 줄에 내림 잔차 전액 합산.</li>
+        </ul>
+      </article>
+
+      <!-- PART 08 -->
+      <article class="part-card" id="part8">
+        <h2 class="part-title">PART 08 키보 대결 (링 모드): 아키텍처 &amp; 쌍궤도 수치 비교</h2>
+
+        <h3 class="sec-title" id="p8-1">8.1~8.2 룰 · 3단계 광열 · 고팽창 스탯 덮어쓰기</h3>
+        <ul>
+          <li><strong>링 모드 규격:</strong> 28m×28m 무타워 경기장. 8키보+1대결자+2스킬(PVP 5택2, 낙뢰 금지), 총 <strong>30 Cost</strong>, 동시 3마리, 배치 쿨 1.0s(캐스팅 750ms). PVP 성면컵(18~23시) 초기 <strong>1,000점</strong>(격파 -125점, 공백 시 0~59s 25점/s, 60~149s 50점/s, 150s+ 75점/s).</li>
+          <li><strong>3단계 광열 가속 (PVE/PVP 공통):</strong> 120s(피증 +25%, 치/보 -25%) → 180s(피증 +50%, 치/보 -30%) → 240s(피증 +100%, 치/보 -35%).</li>
+          <li><strong>고팽창 템플릿 덮어쓰기:</strong> Lv80 기준 일반→대결: 공격 421→<strong>3,000(7.13×)</strong>, 방어 162→<strong>1,200(7.41×)</strong>, HP 7,537→<strong>50,000(6.63×)</strong>, 초월 338→<strong>400</strong> (Lv100: 4,000 / 1,600 / 60,000 / 500). 방어 기수(500+5×Lv)는 불변이므로 동급 방어 피감률이 ~55~62%로 대폭 강화.</li>
+          <li><strong>3대 숨은 재구성:</strong> ①독립 밑바탕 235종 전원 <strong>고유 전속성 저항 10%(208종) 또는 20%(27종)</strong>(0%는 0종) ②기본 치피 전원 150% 통일(치확 10%/30%/20% 주류) ③<strong>기초 단절 우선도 50</strong> 덮어쓰기 + 일반 버프/디버프 증감 차단(보호막·특수 슈퍼아머만 예외).</li>
+          <li><strong>육성 보존/차단(4보존·2차단·2면제):</strong> 성격·대결 전용 잠재(0.90~1.22×, 치확 +0~+10%)·인자·원맥 보존 / <strong>캐릭터 유대 계승·도감 보너스 차단</strong> / 레벨 상한·연결 혼란 면제.</li>
+        </ul>
+
+        <h3 class="sec-title" id="p8-3">8.3~8.5 쌍궤도 전투 차이 · 피격 에너지 전환 · 산례</h3>
+        <div class="formula">대결 속성 상성 = 1 + 0.33 × (상성 수 - 역상성 수)    // ±25% → ±33% 확대, 레드/블루 양방향 정상 적용
+대결 피격 에너지 전환 = min(60, (1 + 통용에너지회복증폭) × (933 × 세전기준피해 + 1000 × 최종출력피해) / (50000 × 피격Lv + 1000000))
+  ※ 세전기준피해 = 치명타배율 × max(1.0, 기초피해) × 월드수정 × 액션배율 (방어·저항·상성 전) → 역상성 탱커도 안정적 에너지 확보!</div>
+        <ul>
+          <li><strong>레벨 압제 &amp; 브레이크 부재:</strong> 레드/블루 진영이라 레벨 압제 영구 1.00×. 자세 컴포넌트 미장착으로 브레이크 없음(1.00×). 일반 숙련(<code>/4000</code>)·초월(<code>/100</code>)·고정피해 보호막 선차감·은행원 반올림은 일반 전투와 완전 동일.</li>
+          <li><strong>타겟팅 &amp; HP 상한 변동:</strong> 2단 락온/탈락 반경(16/20m, 10/15m, 5.5/5.0m) + 상성·타입·HP·실시간 스탯 다차원 정렬. 최대 HP 증가 시 현재 HP 동액 증가, 감소 시 신상한으로 클램프.</li>
+        </ul>
+        <details class="example">
+          <summary>§8.5 키보 대결 산례 1~3 핵심 검증 결과 보기</summary>
+          <div class="ex-body">
+            <ul>
+              <li><strong>산례 1 (PVP Lv80 신랑 vs 소설랑, float32 1pt 오차 검증):</strong> 신랑 실전 공 <code>4416.3198</code>(UI 4416), 초월 <code>475.8488</code>(1.1189622×), 소설랑 방 <code>1405.8960</code>(UI 1406, 고유저항 10%), 바람→얼음 +33% ⇒ 상시 <strong>5,541</strong> / 120s 광열(+25%) <strong>6,926</strong> (UI 정수 대입 시 6,925로 1pt 오차).</li>
+              <li><strong>산례 2 (Lv80 염양양 궁극기 280% 피격 에너지 세전 앵커링):</strong> 세전 기준 13,291.32. 역상성 수령자(최종 <strong>3,562</strong>) 피격 회수 <code>3.1926pt</code>(세전 비중 <strong>77.69%</strong>). 정역상성+240s광열+회복20% 소설랑(최종 <strong>13,840</strong>) 피격 회수 <code>5.2482 × 1.20 = 6.2978pt</code>.</li>
+              <li><strong>산례 3 (PVE 20레벨 월급: Lv60 수령자 vs Lv80 염양양):</strong> 유대 계승(+426공) 차단, 레벨 압제 면제(1.0×), 물→불 +33%, 고유저항 10%, 일반숙련 1.0824× ⇒ <strong>2,071</strong> (일반 관성 오산 1,041 대비 약 2배).</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- PART 09 -->
+      <article class="part-card" id="part9">
+        <h2 class="part-title">PART 09 부록: 핵심 스탯 · 상성 · 장비 · 88종 속성 전환 속람표</h2>
+
+        <h3 class="sec-title" id="p9-1">9.1~9.2 핵심 스탯 귀속 요약 &amp; 9대 원소 상성 매트릭스</h3>
+        <p style="font-size:12.6px;color:var(--text-muted);">가로(행) = 공격 원소 / 세로(열) = 피격 원소. <strong>우(克)</strong>: 일반 +25% · 대결 +33% / <strong>열(被)</strong>: 일반 -25% · 대결 -33%. 7대 기본 원소는 각 2우 2열 대칭 폐루프, 빛↔어둠은 상호 우세(+25%/+33%).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>공격 ＼ 방어</th><th class="ctr">불</th><th class="ctr">물</th><th class="ctr">얼음</th><th class="ctr">바람</th><th class="ctr">나무</th><th class="ctr">땅</th><th class="ctr">번개</th><th class="ctr">빛</th><th class="ctr">어둠</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>불</strong></td><td class="el-neu">-</td><td class="el-lose">열</td><td class="el-win">우</td><td class="el-neu">-</td><td class="el-win">우</td><td class="el-lose">열</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td></tr>
+              <tr><td><strong>물</strong></td><td class="el-win">우</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-lose">열</td><td class="el-win">우</td><td class="el-lose">열</td><td class="el-neu">-</td><td class="el-neu">-</td></tr>
+              <tr><td><strong>얼음</strong></td><td class="el-lose">열</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-lose">열</td><td class="el-win">우</td><td class="el-neu">-</td><td class="el-win">우</td><td class="el-neu">-</td><td class="el-neu">-</td></tr>
+              <tr><td><strong>바람</strong></td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-win">우</td><td class="el-neu">-</td><td class="el-lose">열</td><td class="el-win">우</td><td class="el-lose">열</td><td class="el-neu">-</td><td class="el-neu">-</td></tr>
+              <tr><td><strong>나무</strong></td><td class="el-lose">열</td><td class="el-win">우</td><td class="el-lose">열</td><td class="el-win">우</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td></tr>
+              <tr><td><strong>땅</strong></td><td class="el-win">우</td><td class="el-lose">열</td><td class="el-neu">-</td><td class="el-lose">열</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-win">우</td><td class="el-neu">-</td><td class="el-neu">-</td></tr>
+              <tr><td><strong>번개</strong></td><td class="el-neu">-</td><td class="el-win">우</td><td class="el-lose">열</td><td class="el-win">우</td><td class="el-neu">-</td><td class="el-lose">열</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td></tr>
+              <tr><td><strong>빛</strong></td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-win">우</td></tr>
+              <tr><td><strong>어둠</strong></td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-neu">-</td><td class="el-win">우</td><td class="el-neu">-</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sec-title" id="p9-3">9.3 장비 23종 스킬 옵션 &amp; 10종 세트 효과</h3>
+        <div class="grid-2">
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead><tr><th>Lv1~15 옵션 (10종)</th><th>Lv1 → Lv10 / Lv15 효과</th></tr></thead>
+              <tbody>
+                <tr><td><strong>누세 (累势)</strong> <span class="badge b-acc">Lv10질변</span></td><td>공+40 → +390/+460 · 피해 시 전피증 +1.2%×10중첩(+12%, 15s)</td></tr>
+                <tr><td><strong>벽립 (壁立)</strong> <span class="badge b-acc">Lv10질변</span></td><td>방+30 → +305/+370 · 피격 시 공 +2.5%×4중첩(+10%, 15s)</td></tr>
+                <tr><td><strong>생식 (生息)</strong> <span class="badge b-acc">Lv10질변</span></td><td>HP+300 → +3050/+3700 · HP&lt;20% 시 10% 보호막(쿨 20s)</td></tr>
+                <tr><td><strong>초월강도</strong> <span class="badge b-acc">Lv10질변</span></td><td>초월+30 → +270/+330 · 초월 피해 시 초월치확 +10%(15s)</td></tr>
+                <tr><td>맹격 / 견수 / 풍체</td><td>공 +3.5~40% / 방 +7~80% / HP +3.5~41% (순수 수치)</td></tr>
+                <tr><td>초월치확 / 경관 / 경관피해</td><td>초월치확 +1.75~22% / 치확 +2~26% / 치피 +4~52%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead><tr><th>Lv1~10 / 6 / 3 옵션 (13종)</th><th>Lv1 → 만렙 효과</th></tr></thead>
+              <tbody>
+                <tr><td>질전 / 취능 (Lv10)</td><td>성명기 쿨감 1.5~10% / 성결 축능 회복 +3~20%</td></tr>
+                <tr><td>관격·증상 / 강습·증상 (Lv10)</td><td>평·강공 / 성명·성결 피증 +3.5~22% (통용 피증 합연산)</td></tr>
+                <tr><td>웅발 / 예수로 (Lv10)</td><td>HP+2~15%·공+4.5~30% / 방+5~40·치피+5~35%</td></tr>
+                <tr><td>흉식 / 수사 (Lv10)</td><td>HP-1~-5.5%·방관+3.5~22% / 방-1~-5.5%·치확+2.5~22%</td></tr>
+                <tr><td>절지 / 성이·경관 / 성이·초월 (Lv6)</td><td>극한회피 공+2~7.5%×3 / 등장 치확3.5~11%·치피7~22% / 등장 초월60~190·초월치확3~10%</td></tr>
+                <tr><td>초월·중봉 / 경관·누세 (Lv3)</td><td>강공 4중첩(층당 +18~55초월, 풀 +3~10%초월치확) / 평타치명 5중첩(층당 공+1~3%·치피+1.5~5%)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <h4 class="sub-title">현행 10종 장비 세트 효과 (상의·하의·귀걸이·반지 4부위, 무기 미포함)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>세트명</th><th>2세트 효과</th><th>4세트 효과</th><th>추천 포지션</th></tr></thead>
+            <tbody>
+              <tr><td><strong>장공협주</strong></td><td>초월 강도 +120</td><td>원소 각인 소모 시 자신 초월 피해 +8% (15s, 최대 3중첩 +24%)</td><td>각인 소모 초월 메인딜</td></tr>
+              <tr><td><strong>성월제음</strong></td><td>초월 치명타 확률 +8%</td><td>등장 시 자신 초월 강도 +16%(30s); 초월 피해 시 방어 관통 +8%(15s)</td><td>퀵스왑/고방 초월 딜러</td></tr>
+              <tr><td><strong>장봉파세</strong></td><td>치명타 확률 +8%</td><td>치명타 시 자신 치명타 피해 +3.5% (15s, 최대 10중첩 +35%)</td><td>고빈도 치명 직타 메인딜</td></tr>
+              <tr><td><strong>앙양순례</strong></td><td>공격력 +10%</td><td>등장 시 공 +12%(30s); 브레이크 적 적중 시 공 +8%(15s)</td><td>브레이크 폭딜 직타 딜러</td></tr>
+              <tr><td><strong>행려마봉</strong></td><td>공격력 +10%</td><td>성명기 시전 후 파티 전속성 피해 +25% (30s)</td><td>전속성 피증 서포터</td></tr>
+              <tr><td><strong>함진용지</strong></td><td>초월 강도 +120</td><td>성결기 시전 후 파티 초월 피해 +20% (30s)</td><td>초월 파티 서포터</td></tr>
+              <tr><td><strong>최봉</strong></td><td>자세 파괴 효율 +15%</td><td>평/강공 시 파티 피해 +2.5% (30s, 최대 6중첩 +15%)</td><td>삭감 겸 파티 피증</td></tr>
+              <tr><td><strong>극간예영</strong></td><td>자세 파괴 효율 +15%</td><td>성명기/강공 적중 시 적 자세 피파괴 효율 +35% (30s)</td><td>브레이크 특화 서포터</td></tr>
+              <tr><td><strong>유상의 자비</strong></td><td>치료 보너스 +20%</td><td>치료 후 대상 공격력 +15% (30s)</td><td>힐러 겸 공격 버퍼</td></tr>
+              <tr><td><strong>복주의 장</strong></td><td>에너지 회복 증폭 +10%</td><td>성명기 시전 후 파티 성결 축능 회복 속도 +20% (30s)</td><td>파티 궁극기 사이클 서폿</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sec-title" id="p9-4">9.4~9.7 인자 분류 · 탈것 51종 · 키보 대결 핵심 대조</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>탈것 모달</th><th class="num">수량</th><th>기초 이속(100=1m/s)</th><th>질주/스킬 포만 소모</th><th>대표 탈것 &amp; 특성</th></tr></thead>
+            <tbody>
+              <tr><td>순수 육상</td><td class="num">29</td><td>500~900</td><td>0.25 / 0.15 (단아철종 0.90/1.10)</td><td>뇌우수(900, 3.02×폭발, 4s쿨), 열표(900), 상인랑(800)</td></tr>
+              <tr><td>공륙 양서</td><td class="num">4</td><td>800~850</td><td>0.40 / 0.25</td><td>벽우영룡, 요염치룡, 풍익그리핀, 로이레이 (절벽 자동 비행)</td></tr>
+              <tr><td>수륙 양서</td><td class="num">5</td><td>500~700</td><td>0.30 / 0.20</td><td>하리마스터, 수암위, 음패와 등 (수심 무제한)</td></tr>
+              <tr><td>순수 비행</td><td class="num">4</td><td>650~700</td><td>0.40 / 0.25</td><td>쿠쿠르크(700), 풍전응, 화열응, 파모라</td></tr>
+              <tr><td>수공 양서 / 갈고리 / 활공</td><td class="num">1 / 4 / 4</td><td>600 / 550~750 / 350~450</td><td>0.40 / 0.25 (활공 0)</td><td>성요(수공), 삼채영접(갈고리), 묘계·채계(독립 활공스태미나 120)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sec-title" id="p9-8">9.8 전 게임 88종 속성 전환 스킬 정밀 기울기 &amp; 상한 속람표</h3>
+        <p style="font-size:12.4px;color:var(--text-muted);">전 88항목(캐릭터 5명 14항목 + 키보 74항목) 모두 <strong>제2단계 국외 초기 패널</strong>을 단정밀도 연속 선형으로 읽어 3단계에 단방향 주입(【반암호갑】만 예외). 아래 필터로 즉시 조회할 수 있습니다.</p>
+        <div class="filter-bar" id="convFilterBar">
+          <button class="filter-chip active" data-cat="all">전체 (88)</button>
+          <button class="filter-chip" data-cat="char">캐릭터 (14)</button>
+          <button class="filter-chip" data-cat="kibo">키보 (74)</button>
+          <button class="filter-chip" data-src="초월강도">소스: 초월강도</button>
+          <button class="filter-chip" data-src="생명">소스: 최대HP</button>
+          <button class="filter-chip" data-src="공격">소스: 공격력</button>
+          <button class="filter-chip" data-src="방어">소스: 방어력</button>
+          <button class="filter-chip" data-src="치명">소스: 치확/파괴</button>
+          <button class="filter-chip" data-anom="1">이상 항목만</button>
+          <input type="text" id="convSearch" class="filter-input" placeholder="캐릭터/키보/스킬명 필터...">
+        </div>
+        <div class="table-wrap">
+          <table id="convTable">
+            <thead>
+              <tr><th>구분</th><th>소스</th><th>주체 &amp; 스킬 (항목수)</th><th>목표 스탯 &amp; 주입 방식</th><th>정밀 기울기 &amp; 상한 (Lv1 / Lv5)</th><th>상한 도달치 &amp; 이상 메모</th></tr>
+            </thead>
+            <tbody>
+              <!-- 캐릭터 14항목 -->
+              <tr data-cat="char" data-src="초월강도"><td>캐릭터</td><td>초월강도</td><td><strong>란샹쯔</strong> 패시브 【용기를 내】 (0~5/6정현, 2)</td><td>파티 전속성 피증 (고정가산)</td><td>0.4167%/100 · 기초5%/상한10% (6정현 15%/20%, ×3중첩)</td><td><strong>1,200 초월</strong> (단층 상한)</td></tr>
+              <tr data-cat="char" data-src="생명"><td>캐릭터</td><td>최대HP</td><td><strong>미사</strong> 성결기 【숲의 기원】 (0~3/4정현, 4)</td><td>파티 나무/바람 피증 (고정가산)</td><td>0.10%/100 · 16%→32% (4정현 32%→48%)</td><td><strong>16,000 HP</strong> (소수점 유지)</td></tr>
+              <tr data-cat="char" data-src="생명"><td>캐릭터</td><td>최대HP</td><td><strong>미사</strong> 패시브 【육수의 바람】 (씨앗 2종, 2)</td><td>파티 나무/바람 피증 (고정가산)</td><td>0.025%/100 · 4%→8% (×4중첩 총 32%)</td><td><strong>16,000 HP</strong></td></tr>
+              <tr data-cat="char" data-src="생명"><td>캐릭터</td><td>최대HP</td><td><strong>루루카</strong> 성명기 【복류의 근원】 (1)</td><td>파티 치명타 확률 (고정가산)</td><td>0.0625%/100 · 기초10% + 전환최대10% = 총 20%</td><td><strong>16,000 HP</strong> (20%는 총상한)</td></tr>
+              <tr data-cat="char" data-src="생명" data-anom="1"><td>캐릭터</td><td>최대HP</td><td><strong>루루카</strong> 패시브 【샤먼의 기원】 (0~5/6정현, 2)</td><td>파티 치명타 피해 (고정가산)</td><td>0.10%/100 · 15%→30% (6정현 45%→60%)</td><td><strong>15,000 HP</strong> · <span class="badge b-warn">6정현 기초/상한 동시+30%</span></td></tr>
+              <tr data-cat="char" data-src="방어"><td>캐릭터</td><td>방어력</td><td><strong>카탈루</strong> 성휴기 【불굴의 자】 (0~5/6정현, 2)</td><td>메인캐 고정 공격력 (고정변동)</td><td>0~5정현 20.0% / 6정현 40.0%</td><td>무제한 (방어력/기초방어력 동실이명)</td></tr>
+              <tr data-cat="char" data-src="공격"><td>캐릭터</td><td>공격력</td><td><strong>메이플슈가</strong> 2정현 【환호! 몽환의 무대】 (1)</td><td>대상 고정 공격력 (고정변동)</td><td>정밀 8.0%</td><td>무제한 (스냅샷=2단계 패널 동치)</td></tr>
+              <!-- 키보 74항목 (가족별 완비) -->
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>화령우/염령우 【영우화환/작염화환】 (2)</td><td>파티 불 피증 (고정가산)</td><td>0.40% / 0.90%/100 · 상한 7.5% / 15.0%</td><td>1,500 초월</td></tr>
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>라이도스 【삼경축복】 (1)</td><td>파티 나무 피증 (고정가산)</td><td>0.40% / 0.90%/100 · 상한 7.5% / 15.0%</td><td>1,500 초월</td></tr>
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>라가멧돼지/저고력/공공/철종·단아철종패주 (4)</td><td>파티 번개 피증 (고정가산)</td><td>0.56% / 1.26%/100 · 상한 10.5% / 21.0%</td><td>1,500 초월 (문구 0.6/1.3% 반올림)</td></tr>
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>몽화구미/기화영호/청화유호/투산소옥 【연취】 (1)</td><td>보유자 불 피증 (고정가산)</td><td>0.18%/100 (전레벨 통일) · 상한 3.0%/중첩</td><td>1,500 초월 (문구 0.2% 반올림)</td></tr>
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>도전당/전톱당 【치기회선/뇌폭선풍】 (2)</td><td>번개 파트너 초월치확 (고정가산)</td><td>0.50% / 1.10%/100 · 상한 9.0% / 18.0%</td><td>1,500 초월</td></tr>
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>부접/환접 【부접인분/환접인분】 (2)</td><td>바람 파트너 초월강도 (%변동)</td><td>0.56% / 1.26%/100 · 상한 10.5% / 21.0%</td><td>1,500 초월 (문구 1.3% 반올림)</td></tr>
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>삼채영접 【환혹의 바람】 (1)</td><td>바람 파트너 초월강도 (%변동)</td><td>0.72% / 1.62%/100 · 상한 13.5% / 27.0%</td><td>1,500 초월 (문구 1.6% 반올림)</td></tr>
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>마공구 【마공속운】 (1)</td><td>파티 초월강도 (%변동)</td><td>0.40% / 0.90%/100 · 상한 7.5% / 15.0%</td><td>1,500 초월</td></tr>
+              <tr data-cat="kibo" data-src="초월강도" data-anom="1"><td>키보</td><td>초월강도</td><td>풍령포/뇌령포/뇌령타/전음화 (4)</td><td>아군 바람/번개 피증 (고정가산)</td><td>0.40% / 0.90%/100 · (상한 미연결)</td><td><span class="badge b-err">이상: 상한 파라미터 누락(무제한)</span></td></tr>
+              <tr data-cat="kibo" data-src="초월강도" data-anom="1"><td>키보</td><td>초월강도</td><td>풍령타/남음화 【비융풍역/비융만무】 (2)</td><td>아군 바람 피증 (고정가산, ×3)</td><td>0.1333% / 0.30%/100 · (상한 미연결)</td><td><span class="badge b-err">이상: 상한 파라미터 누락(무제한)</span></td></tr>
+              <tr data-cat="kibo" data-src="초월강도"><td>키보</td><td>초월강도</td><td>소모묘/야묘부/초계/랄계 (4)</td><td>적 어둠/불 저항 감소 (고정차감)</td><td>-0.40% / -0.90%/100 · 상한 -7.5% / -15.0%</td><td>1,500 초월</td></tr>
+              <tr data-cat="kibo" data-src="초월강도" data-anom="1"><td>키보</td><td>초월강도</td><td>옥린현룡 패시브 【극한왕위】 (1)</td><td>적 얼음 저항 감소 (고정차감, ×5)</td><td>기초 -0.5%, 기울기 -0.1467%/100 (상한 -2.7%)</td><td><span class="badge b-err">이상: 클램프 역전, 0초월 즉시 풀 -2.7%/층</span></td></tr>
+              <tr data-cat="kibo" data-src="공격"><td>키보</td><td>공격력</td><td>각투석 【각투중추】 · 성운이오 【성운연사】 (2)</td><td>땅 파트너/어둠 아군 공격 (%변동)</td><td>0.2308% / 0.5192%/100 · 상한 7.5% / 15.0%</td><td>약 2,600 공격 (문구 0.2/0.5% 반올림)</td></tr>
+              <tr data-cat="kibo" data-src="공격"><td>키보</td><td>공격력</td><td>수이복 계열(3)/종목록 계열(3)/염모모 계열(3) (9)</td><td>어둠/나무/파트너 공격 (%변동)</td><td>0.1385% / 0.3115%/100 · 상한 4.5% / 9.0%</td><td>약 2,600 공격</td></tr>
+              <tr data-cat="kibo" data-src="공격"><td>키보</td><td>공격력</td><td>겁영의 날개 【암영조습】 (1)</td><td>자신+어둠 파트너 치확 (고정가산)</td><td>0.2308% / 0.5192%/100 · 상한 7.5% / 15.0%</td><td>약 2,600 공격</td></tr>
+              <tr data-cat="kibo" data-src="공격"><td>키보</td><td>공격력</td><td>무점와/무구와/고증증/보상괴/벽파정/뇌뇌운 (6)</td><td>적 어둠/번개 저항 감소 (고정차감)</td><td>-0.2308% / -0.5192%/100 · 상한 -7.5% / -15.0%</td><td>약 2,600 공격</td></tr>
+              <tr data-cat="kibo" data-src="공격"><td>키보</td><td>공격력</td><td>남각자/남정자 【남각/남정회전】 (2)</td><td>적 공격력 감소 (%변동)</td><td>-0.2308% / -0.5192%/100 · 상한 -7.5% / -15.0%</td><td>약 2,600 공격</td></tr>
+              <tr data-cat="kibo" data-src="방어"><td>키보</td><td>방어력</td><td>곤지구 계열(3)/수암령 계열(2)/가도리·가두/가이아 (8)</td><td>아군/물 아군 방어력 (%변동)</td><td>1.80% / 4.05%/100 · 상한 18.0% / 36.0%</td><td><strong>800 방어</strong> (문구 4.1% 반올림)</td></tr>
+              <tr data-cat="kibo" data-src="방어" data-anom="1"><td>키보</td><td>방어력</td><td>프론/반갑수 패시브 【반암호갑】 (1)</td><td>땅 아군 고정 공격력 (고정변동)</td><td>30.0% (무제한)</td><td><span class="badge b-err">이상: 아군 자신 2단계 방어 오독</span></td></tr>
+              <tr data-cat="kibo" data-src="생명" data-anom="1"><td>키보</td><td>최대HP</td><td>암갑석 계열(3) · 코리시아 【풍수영역·방어】 (4)</td><td>아군 방어력 (%변동)</td><td>0.411% / 0.926%/1000 · 상한 18.0% / 36.0%</td><td>약 35,000 HP · <span class="badge b-warn">코리시아 아이콘 공/방 스왑</span></td></tr>
+              <tr data-cat="kibo" data-src="생명" data-anom="1"><td>키보</td><td>최대HP</td><td>코리시아 【풍수영역·공격】 (1)</td><td>영역 아군 공격력 (%변동)</td><td>0.171% / 0.386%/1000 · 상한 7.5% / 15.0%</td><td>약 35,000 HP · <span class="badge b-warn">아이콘 방어로 오기</span></td></tr>
+              <tr data-cat="kibo" data-src="생명"><td>키보</td><td>최대HP</td><td>홍보충/적정갑/염정갑 (3)</td><td>불 아군 초월강도 (%변동)</td><td>0.171% / 0.386%/1000 · 상한 7.5% / 15.0%</td><td>약 35,000 HP</td></tr>
+              <tr data-cat="kibo" data-src="생명"><td>키보</td><td>최대HP</td><td>타타룡 【진지회향】 (1)</td><td>파티 공격력 (%변동)</td><td>0.103% / 0.231%/1000 · 상한 4.5% / 9.0%</td><td>약 35,065 HP (문구 0.2% 반올림)</td></tr>
+              <tr data-cat="kibo" data-src="생명"><td>키보</td><td>최대HP</td><td>아마르티아 【휘광감천】 (물/빛 2)</td><td>파티 물/빛 피증 (고정가산)</td><td>0.309% / 0.694%/1000 · 상한 13.5% / 27.0%</td><td>약 35,014 HP</td></tr>
+              <tr data-cat="kibo" data-src="생명"><td>키보</td><td>최대HP</td><td>가이아 탈것기 【조우축복】 (수치/방어 2)</td><td>받는치료(고정) &amp; 방어(%변동)</td><td>Lv1 전용 0.669%/1000 · 상한 27.0%</td><td>약 34,978 HP</td></tr>
+              <tr data-cat="kibo" data-src="치명"><td>키보</td><td>치명타율</td><td>소아호/봉미호/몽관영호 【~의 숨결】 (3)</td><td>파티 치명타 확률 (고정가산)</td><td>0.514% / 1.157%/10% · 상한 4.5% / 9.0%</td><td>약 <strong>70.0% 치확</strong> (문구 1.2% 반올림)</td></tr>
+              <tr data-cat="kibo" data-src="치명" data-anom="1"><td>키보</td><td>치명타율</td><td>소흑소백/흑백무안 【악령흡취/섭령영역】 (2)</td><td>파티 치명타 피해 <strong>(%변동!)</strong></td><td>0.857% / 1.929%/10% · 상한 7.5% / 15.0%</td><td>약 70% 치확 · <span class="badge b-err">이상: 150% 기수 곱연산 증폭</span></td></tr>
+              <tr data-cat="kibo" data-src="치명"><td>키보</td><td>기초파괴치</td><td>산융/산조 【산향사의/충분입미】 (2)</td><td>자신 자세 파괴 효율 (고정가산)</td><td>2.50% / 5.625%/100 · 상한 37.5% / 75.0%</td><td><strong>1,200 파괴치</strong> (문구 5.6% 반올림)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<script>
+(function() {
+  // Theme toggle
+  const themeBtn = document.getElementById('themeBtn');
+  const setTheme = (t) => {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '라이트' : '다크';
+    try { localStorage.setItem('ap_theme', t); } catch(e) {}
+  };
+  try {
+    const saved = localStorage.getItem('ap_theme');
+    if (saved) setTheme(saved);
+  } catch(e) {}
+  themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    setTheme(cur);
+  });
+
+  // Mobile sidebar toggle
+  const sidebar = document.getElementById('sidebar');
+  document.getElementById('menuBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
+  sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+
+  // Volume tabs
+  const volBtns = document.querySelectorAll('.vol-btn');
+  const volSections = document.querySelectorAll('section.vol-section');
+  volBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      volBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.dataset.vol;
+      volSections.forEach(sec => {
+        sec.classList.toggle('hidden', v !== 'all' && sec.dataset.vol !== v);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  // Expand / collapse all examples
+  const expandAllBtn = document.getElementById('expandAllBtn');
+  let expanded = false;
+  expandAllBtn.addEventListener('click', () => {
+    expanded = !expanded;
+    document.querySelectorAll('details.example').forEach(d => d.open = expanded);
+    expandAllBtn.textContent = expanded ? '산례 접기' : '산례 펼침';
+  });
+
+  // Global search across part-cards & sections
+  const globalSearch = document.getElementById('globalSearch');
+  const searchClear = document.getElementById('searchClear');
+  const searchStatus = document.getElementById('searchStatus');
+  const searchCount = document.getElementById('searchCount');
+  const resetSearchBtn = document.getElementById('resetSearchBtn');
+  const cards = document.querySelectorAll('article.part-card');
+
+  function runGlobalSearch() {
+    const q = globalSearch.value.trim().toLowerCase();
+    searchClear.style.display = q ? 'block' : 'none';
+    if (!q) {
+      searchStatus.style.display = 'none';
+      cards.forEach(c => c.classList.remove('hidden'));
+      volSections.forEach(s => s.classList.remove('hidden'));
+      const activeVol = document.querySelector('.vol-btn.active')?.dataset.vol || 'all';
+      if (activeVol !== 'all') {
+        volSections.forEach(s => s.classList.toggle('hidden', s.dataset.vol !== activeVol));
+      }
+      return;
+    }
+    let matchedCards = 0;
+    volSections.forEach(sec => {
+      let secHas = false;
+      sec.querySelectorAll('article.part-card').forEach(card => {
+        const hit = card.textContent.toLowerCase().includes(q);
+        card.classList.toggle('hidden', !hit);
+        if (hit) { secHas = true; matchedCards++; }
+      });
+      sec.classList.toggle('hidden', !secHas);
+    });
+    searchStatus.style.display = 'flex';
+    searchCount.textContent = `"${globalSearch.value.trim()}" 검색 결과: ${matchedCards}개 파트 일치`;
+  }
+  globalSearch.addEventListener('input', runGlobalSearch);
+  searchClear.addEventListener('click', () => { globalSearch.value = ''; runGlobalSearch(); globalSearch.focus(); });
+  resetSearchBtn.addEventListener('click', () => { globalSearch.value = ''; runGlobalSearch(); });
+
+  // 9.8 Conversion table filter
+  const convBar = document.getElementById('convFilterBar');
+  const convSearch = document.getElementById('convSearch');
+  const convRows = Array.from(document.querySelectorAll('#convTable tbody tr'));
+  let convState = { cat: 'all', src: null, anom: false };
+
+  function filterConv() {
+    const q = convSearch.value.trim().toLowerCase();
+    convRows.forEach(tr => {
+      let ok = true;
+      if (convState.cat !== 'all' && tr.dataset.cat !== convState.cat) ok = false;
+      if (convState.src && tr.dataset.src !== convState.src) ok = false;
+      if (convState.anom && tr.dataset.anom !== '1') ok = false;
+      if (q && !tr.textContent.toLowerCase().includes(q)) ok = false;
+      tr.classList.toggle('hidden', !ok);
+    });
+  }
+  convBar.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      convBar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      convState = {
+        cat: chip.dataset.cat || 'all',
+        src: chip.dataset.src || null,
+        anom: chip.dataset.anom === '1'
+      };
+      filterConv();
+    });
+  });
+  convSearch.addEventListener('input', filterConv);
+
+  // Scroll spy for sidebar
+  const navLinks = Array.from(document.querySelectorAll('.sidebar .nav-link'));
+  const targets = navLinks.map(l => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = '#' + entry.target.id;
+        navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === id));
+      }
+    });
+  }, { rootMargin: '-56px 0px -70% 0px', threshold: 0 });
+  targets.forEach(t => observer.observe(t));
+})();
+</script>
+</body>
+</html>
+'''
+
+out_path = "azur_promilia_guide_v2.9_all.html"
+with open(out_path, "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+# Basic verification
+size_kb = os.path.getsize(out_path) / 1024
+print(f"Generated: {out_path} ({size_kb:.1f} KB)")
+print("Part headers count:", html_content.count('class="part-title"'))
+print("Conversion table rows:", html_content.count('<tr data-cat='))
+print("Contains forbidden cite tag:", "
+
+《아주르 프로밀리아》 기저 수치 메커니즘 가이드 v2.9의 1~5권(총칙 + PART 01~09) 핵심 공식, 수치표, 실전 산례 및 부록을 오프라인 단일 HTML 문서로 구성했습니다.
+
+* **구성 범위**
+  * **총칙:** float32 연산, 은행원 반올림, 패널 UI/전투 진입 정밀도, 성결·탈것 예외 규칙
+  * **1권 (PART 01~02):** 3궤도 피해 분기 공식, 3단계 스탯 파이프라인, 88종 속성 전환 적용 경계 및 6대 실장 이상, 방어·증감·상성·치명·레벨압제·브레이크 구간, 9대 원소 조율 각인·초월 반응 및 산례 검증
+  * **2권 (PART 03~04):** 자세 게이지·동적 강인도, 일반 삭감 및 4중 레벨 압제, 패링(7%/10%)·합동 처형·보스 CC 점감·멀티 성결 연격, 자동 타겟팅 3모드 실제 가중치 및 경직 저항(갑궤) vs 자세 파괴(을궤) 격리 규칙
+  * **3권 (PART 05):** 성결 6+1 사전 관문, 7단계 성공률 공식, 10단계 카드×W1~W7 지역 보너스 매트릭스, 연결력 성장(최대 121)·연결 혼란, 소프트 천장 및 UI 7항목 보정
+  * **4권 (PART 06):** 제작·농사 공식, 8대 채집시설·방목 일일 상한(서프라이즈 30회), 6대 직종 효율 곡선, 포만감 전 구간 소모·회복·피로선, 탈것 51종 7모달·뇌우수 질주 동역학
+  * **5권 (PART 07~09):** 성결 축능 및 키보 이중 에너지, 캐릭터 Lv100·12임계·60성사·정현, 키보 인자(234종)·원맥·유대·평점·잠재 훈련, 장비 5품급·23옵션·10세트·영자·적 스케일링, 키보 대결(링 모드) 쌍궤도 비교 및 9대 원소 상성·88종 속성 전환 속람표[span_0](start_span)[span_0](end_span)[span_1](start_span)[span_1](end_span)[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)[span_6](start_span)[span_6](end_span)[span_7](start_span)[span_7](end_span)[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span)
+* **인터페이스 및 편의 기능**
+  * 상단 권별 탭 필터(전체 / 총칙 / 1~5권), 전체 키워드 검색, 좌측 고정 목차(스크롤 위치 자동 하이라이트), 다크/라이트 모드 전환
+  * 각 장 실전 산례 아코디언 접기/펼치기(상단 일괄 토글 지원) 및 §9.8 88종 속성 전환표 전용 구분·소스 스탯·이상 항목 필터
+
+특정 부록 표(예: 6.3.1 채집시설 전체 일일 산출표나 7.5 장비 등급별 강화·돌파 소모표)를 더 세분화하거나, HTML 안에 계산기 탭을 합쳐 넣고 싶으시면 말씀해 주세요.
